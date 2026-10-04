@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+/* ──────────────────────────────────────────────────────────
+   Design tokens — Event Organization Platform
+   Using CSS custom properties for theming (light + dark).
+   ────────────────────────────────────────────────────────── */
+
+:root {
+  /* Backgrounds */
+  --background: #f8f9fc;
+  --foreground: #0f1729;
+
+  /* Card / Surface */
+  --card: #ffffff;
+  --card-foreground: #0f1729;
+
+  /* Primary — vibrant indigo-violet */
+  --primary: #6366f1;
+  --primary-foreground: #ffffff;
+
+  /* Secondary — cool slate */
+  --secondary: #e2e8f0;
+  --secondary-foreground: #1e293b;
+
+  /* Muted */
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+
+  /* Accent — teal-green pop */
+  --accent: #14b8a6;
+  --accent-foreground: #ffffff;
+
+  /* Border / Ring */
+  --border: #e2e8f0;
+  --ring: #6366f1;
+
+  /* Destructive */
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+
+  --radius: 0.625rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b0f1a;
+    --foreground: #e8ecf4;
+
+    --card: #141928;
+    --card-foreground: #e8ecf4;
+
+    --primary: #818cf8;
+    --primary-foreground: #0b0f1a;
+
+    --secondary: #1e293b;
+    --secondary-foreground: #cbd5e1;
+
+    --muted: #1e293b;
+    --muted-foreground: #94a3b8;
+
+    --accent: #2dd4bf;
+    --accent-foreground: #0b0f1a;
+
+    --border: #1e293b;
+    --ring: #818cf8;
+
+    --destructive: #f87171;
+    --destructive-foreground: #0b0f1a;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* ──────────────────────────────────────────────────────────
+   Base styles
+   ────────────────────────────────────────────────────────── */
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Focus ring utility */
+*:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}

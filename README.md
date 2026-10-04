@@ -1,0 +1,128 @@
+# Event Platform — Event Organization Platform
+
+A universal event organization platform where organizers can plan, manage, and run any event (weddings, conferences, concerts, birthdays, and more) from one place.
+
+Powered by an **AI co-pilot** that suggests what you're missing, generates checklists, timelines, and nudges you before deadlines.
+
+---
+
+## Quick Start
+
+### Prerequisites
+
+- **Node.js** ≥ 18
+- **Docker** (for PostgreSQL) — or a local PostgreSQL 16 instance
+- **npm** ≥ 9
+
+### 1. Clone & install
+
+```bash
+git clone <repo-url>
+cd "Event Organization Platform [EOP]"
+npm install
+```
+
+### 2. Set up environment
+
+```bash
+cp .env.example .env
+# Edit .env if needed (defaults configured for local/Docker PostgreSQL)
+```
+
+### 3. Start the database
+
+Using Docker:
+```bash
+docker compose up -d
+```
+
+Or using local Homebrew PostgreSQL:
+```bash
+brew services start postgresql@16
+```
+
+### 4. Run migrations & generate Prisma client
+
+```bash
+npx prisma migrate dev
+npx prisma generate
+```
+
+### 5. Run the dev server
+
+```bash
+npm run dev
+```
+
+- Open [http://localhost:3000](http://localhost:3000) — to view the Event Platform home page.
+- Open [http://localhost:3000/api/health](http://localhost:3000/api/health) — returns `{"status":"ok"}` confirming database connectivity.
+
+### 6. (Optional) Prisma Studio
+
+```bash
+npx prisma studio
+```
+
+Opens a visual database browser at [http://localhost:5555](http://localhost:5555).
+
+---
+
+## Project Structure
+
+```
+├── prisma/              # Prisma schema & migrations
+├── public/              # Static assets
+├── src/
+│   ├── app/             # Next.js App Router pages, layout, & API routes
+│   │   ├── api/health/  # DB health check endpoint
+│   │   ├── globals.css  # Design system tokens & Tailwind CSS
+│   │   ├── layout.tsx
+│   │   └── page.tsx
+│   ├── components/
+│   │   ├── ui/          # shadcn/ui components
+│   │   └── shared/      # Shared app components
+│   ├── features/        # Feature modules
+│   │   ├── events/
+│   │   ├── tasks/
+│   │   ├── guests/
+│   │   ├── vendors/
+│   │   ├── forms/
+│   │   ├── payments/
+│   │   ├── ai/
+│   │   └── ...
+│   └── lib/             # Utilities (db.ts singleton, utils.ts cn helper)
+├── docker-compose.yml   # PostgreSQL container configuration
+├── PROGRESS.md          # Phase tracker
+├── DECISIONS.md         # Design decisions log
+├── BACKLOG.md           # Out-of-scope features
+└── AGENT_BRIEF.md       # Full project brief
+```
+
+---
+
+## Tech Stack
+
+| Layer      | Technology                           |
+|------------|--------------------------------------|
+| Framework  | Next.js 16 (App Router) + TypeScript |
+| UI         | Tailwind CSS v4 + shadcn/ui          |
+| Database   | PostgreSQL 16                        |
+| ORM        | Prisma                               |
+| Validation | Zod                                  |
+| Code Style | ESLint + Prettier                    |
+
+---
+
+## Scripts
+
+| Command         | Description                  |
+|-----------------|------------------------------|
+| `npm run dev`   | Start dev server (port 3000) |
+| `npm run build` | Production build             |
+| `npm run lint`  | Run ESLint                   |
+
+---
+
+## License
+
+Private — all rights reserved.

@@ -1,0 +1,24 @@
+// Prisma schema — Event Organization Platform
+// Phase 0: minimal schema to verify DB connectivity.
+// Full models will be added in Phase 1+.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Placeholder model to verify DB connection in Phase 0.
+/// Full User model with roles, auth fields, etc. is added in Phase 1.
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
