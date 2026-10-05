@@ -90,15 +90,33 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Action Link */}
-        <div className="pt-4 flex items-center justify-center gap-4">
+        {/* Action Links */}
+        <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/register"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground px-5 py-2.5 text-sm font-medium shadow-sm hover:opacity-90 transition-opacity"
+          >
+            Create Account
+          </Link>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-2 rounded-lg border border-border bg-card hover:bg-muted text-card-foreground px-5 py-2.5 text-sm font-medium shadow-sm transition-colors"
+          >
+            Sign In
+          </Link>
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-2 rounded-lg border border-border bg-card hover:bg-muted text-card-foreground px-5 py-2.5 text-sm font-medium shadow-sm transition-colors"
+          >
+            Dashboard
+          </Link>
           <Link
             href="/api/health"
             target="_blank"
-            className="inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground px-5 py-2.5 text-sm font-medium shadow-sm hover:opacity-90 transition-opacity"
+            className="inline-flex items-center gap-2 rounded-lg border border-border/60 bg-muted/50 hover:bg-muted text-muted-foreground px-4 py-2.5 text-sm font-medium shadow-sm transition-colors"
           >
             <Layers className="h-4 w-4" />
-            Check /api/health
+            /api/health
           </Link>
         </div>
       </div>

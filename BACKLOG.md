@@ -17,4 +17,7 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] SMS / WhatsApp notifications
 
 ## Ideas (added during development)
-_(none yet)_
+- [ ] Shared distributed store (Redis / Upstash) for multi-instance rate limiting in production
+- [ ] Production email provider integration (Resend / AWS SES) to replace console email transport
+- [ ] Multi-factor authentication (MFA / 2FA via TOTP or SMS)
+

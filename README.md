@@ -26,7 +26,13 @@ npm install
 
 ```bash
 cp .env.example .env
-# Edit .env if needed (defaults configured for local/Docker PostgreSQL)
+# Edit .env and ensure AUTH_SECRET is set
+```
+
+To generate a secure `AUTH_SECRET`:
+```bash
+openssl rand -base64 32
+# or: npx auth secret
 ```
 
 ### 3. Start the database
@@ -55,9 +61,20 @@ npm run dev
 ```
 
 - Open [http://localhost:3000](http://localhost:3000) — to view the Event Platform home page.
+- Open [http://localhost:3000/register](http://localhost:3000/register) — register a new account.
+- Open [http://localhost:3000/login](http://localhost:3000/login) — sign in.
+- Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard) — protected user dashboard shell.
+- Open [http://localhost:3000/profile](http://localhost:3000/profile) — view and edit profile name / change password.
 - Open [http://localhost:3000/api/health](http://localhost:3000/api/health) — returns `{"status":"ok"}` confirming database connectivity.
 
-### 6. (Optional) Prisma Studio
+### 6. Run Phase 1 Test Suite
+
+To verify all authentication, token hashing, password encryption, rate limiting, and permissions logic:
+```bash
+npx tsx scripts/test-phase1.ts
+```
+
+### 7. (Optional) Prisma Studio
 
 ```bash
 npx prisma studio
