@@ -75,6 +75,15 @@ npm run dev
 - Open [http://localhost:3000/profile](http://localhost:3000/profile) — view and edit profile name / change password.
 - Open [http://localhost:3000/api/health](http://localhost:3000/api/health) — returns `{"status":"ok"}` confirming database connectivity.
 
+### Local Development Demo Account
+> [!IMPORTANT]
+> The demo account `organizer@example.com` (`Password123!`) is strictly for **LOCAL DEVELOPMENT ONLY** and must **NEVER** be created or deployed in production environments.
+> To initialize or update this local development user, run:
+> ```bash
+> npx tsx scripts/dev-create-demo-user.ts
+> ```
+> This script strictly refuses to execute whenever `NODE_ENV=production`.
+
 ### 6. Run Test Suites
 
 Verify Phase 1 (Auth, Tokens, Rate Limiter, Permissions):

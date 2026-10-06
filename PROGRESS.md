@@ -7,11 +7,12 @@
 - **Phase 3A — Event Control Center & Tasks**: Event workspace layout (/dashboard/events/[id]/* with Overview, Tasks, Settings tabs), real-time Control Center overview with rule-based attention engine, Task management (CRUD, overdue calculation, filters, quick status change, role-based permissions).
 - **Phase 3B — Calendar & Event Schedule**: Cross-event Master Calendar page (`/dashboard/calendar`) with Month Grid & List views, Event Agenda/Schedule module inside event workspace (`/dashboard/events/[id]/schedule`), day grouping, schedule validation with event bounds warning, Attention Rule 7 for schedule items, Schedule card in Overview, and role-based permissions.
 
-## Next Phase
-- **Phase 4 — Guests & Vendors**: Guest list, RSVP tracking, invitations, dietary requirements, vendor management, vendor contracts, and vendor milestones.
+## Current Phase
+- **Phase 4A — Guests & RSVP**: Guest list management, CSV import, console invitations, public RSVP & join links, capacity enforcement, attention rules.
 
 ## Roadmap Note
-- **Phase 4**: Guests & Vendors
+- **Phase 4A**: Guests & RSVP
+- **Phase 4B**: Vendors & Contracts
 - **Phase 5**: Forms & Documents
 - **Phase 6**: Tickets & Payments
 - **Phase 7**: Public Event Pages & Attendee Experience
