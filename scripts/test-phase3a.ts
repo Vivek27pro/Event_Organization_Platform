@@ -181,7 +181,7 @@ async function runPhase3aTests() {
     description: "Fully organized conference",
   };
   const cleanTasks: TaskAttentionInput[] = [futureTask, resolvedOverdueTask];
-  items = getEventAttentionItems(allGoodEvent, cleanTasks, now);
+  items = getEventAttentionItems(allGoodEvent, cleanTasks, [{ id: "sched-1" }], now);
   assert(
     items.length === 0,
     "All Good State: When all criteria are satisfied, 0 attention items are returned"
@@ -468,7 +468,10 @@ async function runPhase3aTests() {
 
   assert(auditEntry !== null, "AuditLog entry successfully created for TASK_DELETED");
   assert(auditEntry?.entityType === "TASK", "AuditLog entityType is 'TASK'");
-  assert((auditEntry?.metadata as any)?.title === "Set up welcome banner", "AuditLog metadata contains task title");
+  assert(
+    (auditEntry?.metadata as Record<string, unknown>)?.title === "Set up welcome banner",
+    "AuditLog metadata contains task title"
+  );
 
   // Clean up test event (cascades to members and tasks)
   await prisma.event.delete({

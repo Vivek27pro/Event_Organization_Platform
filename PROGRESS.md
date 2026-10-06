@@ -5,9 +5,10 @@
 - **Phase 1 — Auth, Roles & Permissions**: User registration, authentication via Auth.js (Credentials), password hashing with bcrypt, email verification & password reset flows, protected dashboard & profile, permission helpers, in-memory rate limiting.
 - **Phase 2 — Core Event Lifecycle**: Event models, system & custom categories, 7-step wizard (draft/publish), "My Events" dashboard, basic event details, edit wizard, role-based ownership permissions, and audit logging.
 - **Phase 3A — Event Control Center & Tasks**: Event workspace layout (/dashboard/events/[id]/* with Overview, Tasks, Settings tabs), real-time Control Center overview with rule-based attention engine, Task management (CRUD, overdue calculation, filters, quick status change, role-based permissions).
+- **Phase 3B — Calendar & Event Schedule**: Cross-event Master Calendar page (`/dashboard/calendar`) with Month Grid & List views, Event Agenda/Schedule module inside event workspace (`/dashboard/events/[id]/schedule`), day grouping, schedule validation with event bounds warning, Attention Rule 7 for schedule items, Schedule card in Overview, and role-based permissions.
 
-## Current Phase
-- **Phase 3B — Calendar & Event Schedule**: Cross-event Calendar page (/dashboard/calendar) with Month & List views, Event Agenda/Schedule module inside event workspace (/dashboard/events/[id]/schedule), day grouping, schedule validation with event bounds warning, attention rule for schedule, and role-based permissions.
+## Next Phase
+- **Phase 4 — Guests & Vendors**: Guest list, RSVP tracking, invitations, dietary requirements, vendor management, vendor contracts, and vendor milestones.
 
 ## Roadmap Note
 - **Phase 4**: Guests & Vendors

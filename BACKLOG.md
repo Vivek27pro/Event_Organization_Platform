@@ -27,5 +27,9 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] Task file attachments and comment discussions
 - [ ] Bulk task operations (bulk assign, bulk status transition, bulk delete)
 - [ ] Task export to CSV / PDF
+- [ ] Drag-and-drop calendar rescheduling
+- [ ] iCal / .ics calendar export and subscription feed
+- [ ] Recurring agenda items and multi-track conference schedule builder
+- [ ] Vendor arrival dates and payment milestone deadlines on Master Calendar (Phases 4 & 6)
 
 

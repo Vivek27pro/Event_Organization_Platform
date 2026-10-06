@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, CheckSquare, Settings, ArrowLeft } from "lucide-react";
+import { LayoutDashboard, CheckSquare, CalendarDays, Settings, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface WorkspaceTabsProps {
@@ -40,6 +40,12 @@ export function WorkspaceTabs({ eventId }: WorkspaceTabsProps) {
       href: `${baseUrl}/tasks`,
       icon: CheckSquare,
       isActive: pathname.startsWith(`${baseUrl}/tasks`),
+    },
+    {
+      name: "Schedule",
+      href: `${baseUrl}/schedule`,
+      icon: CalendarDays,
+      isActive: pathname.startsWith(`${baseUrl}/schedule`),
     },
     {
       name: "Settings",

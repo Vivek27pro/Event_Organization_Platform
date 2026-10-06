@@ -40,4 +40,12 @@ Decisions made when the brief was ambiguous or required engineering choices. Eac
 | 21 | Strict policy against fake or hardcoded mock statistics | Trust is paramount. Cards for unbuilt modules (Registrations, Revenue, Confirmed Vendors) explicitly display "Not set up yet" with future phase references. |
 | 22 | Unified workspace layout (`/dashboard/events/[id]/*`) with horizontal tabs | Provides seamless context across Overview, Tasks, and Settings tabs with responsive horizontal scrolling on mobile viewports. |
 
+## Phase 3B — Calendar & Event Schedule
+| # | Decision | Reason |
+|---|----------|--------|
+| 23 | Build custom lightweight Month Grid (`generateMonthGrid`) instead of importing heavy calendar packages | Avoids bloating bundle size (e.g. FullCalendar / BigCalendar are 200KB+ and have complex SSR hydration issues). Pure utility handles leap years (Feb 29), month boundaries, Sunday-start offsets, and pad cells cleanly. |
+| 24 | Pure warning bounds logic for schedule items (`checkScheduleBounds`) | Highlights schedule items scheduled outside event start/end dates with an amber warning banner while still permitting saving to accommodate setup, tear-down, or afterparties. |
+| 25 | Isolated pure Calendar data builder (`buildCalendarItems`) | Converts events, accessible tasks, and schedule items into unified calendar entries strictly scoped to events the user is an active member of. Ensures zero data leakage between organizations. |
+| 26 | Attention Rule 7 pure schedule validation | Nudges organizers if a PUBLISHED event is starting within 30 days but has zero schedule items, keeping the attention engine pure and side-effect free. |
+
 

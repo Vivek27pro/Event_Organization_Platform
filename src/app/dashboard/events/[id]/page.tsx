@@ -25,6 +25,7 @@ import {
   Check,
   MapPin,
   Video,
+  CalendarDays,
 } from "lucide-react";
 
 interface OverviewPageProps {
@@ -50,6 +51,7 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
     include: {
       category: true,
       tasks: true,
+      scheduleItems: true,
       members: {
         include: {
           user: {
@@ -67,7 +69,12 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
   const now = new Date();
   const daysInfo = getDaysRemaining(event.startsAt, event.endsAt, now);
   const taskStats = calculateTaskStats(event.tasks, now);
-  const attentionItems = getEventAttentionItems(event, event.tasks, now);
+  const attentionItems = getEventAttentionItems(
+    event,
+    event.tasks,
+    event.scheduleItems,
+    now
+  );
 
   const formattedDate = event.startsAt
     ? new Intl.DateTimeFormat("en-US", {
@@ -78,8 +85,8 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
 
   return (
     <div className="space-y-6">
-      {/* Top 4 Metrics Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Top 5 Metrics Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* Metric 1: Timeline / Days Remaining */}
         <Card className="relative overflow-hidden border-border/80 bg-card/60 backdrop-blur-xs">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
@@ -143,7 +150,32 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
           </CardContent>
         </Card>
 
-        {/* Metric 4: Budget */}
+        {/* Metric 4: Schedule */}
+        <Card className="relative overflow-hidden border-border/80 bg-card/60 backdrop-blur-xs">
+          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Schedule Agenda
+            </CardTitle>
+            <CalendarDays className="h-4 w-4 text-primary" />
+          </CardHeader>
+          <CardContent className="space-y-1">
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              {event.scheduleItems.length === 0
+                ? "Not set up yet"
+                : `${event.scheduleItems.length} item${event.scheduleItems.length !== 1 ? "s" : ""}`}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              <Link
+                href={`/dashboard/events/${event.id}/schedule`}
+                className="text-primary hover:underline inline-flex items-center gap-1"
+              >
+                <span>{event.scheduleItems.length === 0 ? "Add schedule →" : "View agenda →"}</span>
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Metric 5: Budget */}
         <Card className="relative overflow-hidden border-border/80 bg-card/60 backdrop-blur-xs">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-sm font-medium text-muted-foreground">

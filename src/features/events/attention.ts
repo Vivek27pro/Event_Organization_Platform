@@ -23,8 +23,13 @@ export interface AttentionItem {
   linkText?: string;
 }
 
+export interface ScheduleAttentionInput {
+  id: string;
+}
+
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 /**
  * Checks if a task is overdue (deadline passed and status is not COMPLETED).
@@ -147,19 +152,35 @@ export function getDaysRemaining(
 
 /**
  * Pure rule-based attention engine.
- * Evaluates the 6 required rules:
+ * Evaluates the required attention rules:
  * 1. event is a DRAFT and starts in less than 14 days
  * 2. no venue or meeting link set
  * 3. no description set
  * 4. no tasks created yet
  * 5. N overdue tasks
  * 6. tasks due within 3 days
+ * 7. no schedule items added yet for events that are PUBLISHED and start in less than 30 days
  */
 export function getEventAttentionItems(
   event: EventAttentionInput,
   tasks: TaskAttentionInput[],
-  now: Date = new Date()
+  scheduleOrNow?: ScheduleAttentionInput[] | Date,
+  maybeNow?: Date
 ): AttentionItem[] {
+  let scheduleItems: ScheduleAttentionInput[] = [];
+  let now: Date = new Date();
+
+  if (scheduleOrNow instanceof Date) {
+    now = scheduleOrNow;
+  } else if (Array.isArray(scheduleOrNow)) {
+    scheduleItems = scheduleOrNow;
+    if (maybeNow instanceof Date) {
+      now = maybeNow;
+    }
+  } else if (maybeNow instanceof Date) {
+    now = maybeNow;
+  }
+
   const items: AttentionItem[] = [];
 
   // Rule 1: event is a DRAFT and starts in less than 14 days
@@ -242,6 +263,22 @@ export function getEventAttentionItems(
       href: `/dashboard/events/${event.id}/tasks`,
       linkText: "View Tasks",
     });
+  }
+
+  // Rule 7: No schedule items added yet for events that are PUBLISHED and start in less than 30 days
+  if (event.status === "PUBLISHED" && event.startsAt && scheduleItems.length === 0) {
+    const startTime = new Date(event.startsAt).getTime();
+    const diff = startTime - now.getTime();
+    if (diff < THIRTY_DAYS_MS) {
+      items.push({
+        id: "no_schedule",
+        title: "No Schedule Items Added",
+        message: "This event is published and starts in less than 30 days, but has no agenda or schedule items set up yet.",
+        severity: "warning",
+        href: `/dashboard/events/${event.id}/schedule`,
+        linkText: "Add Schedule Items",
+      });
+    }
   }
 
   return items;

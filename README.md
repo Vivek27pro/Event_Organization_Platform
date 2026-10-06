@@ -69,7 +69,9 @@ npm run dev
 - Open [http://localhost:3000/dashboard/events/new](http://localhost:3000/dashboard/events/new) — 7-step guided event creation wizard.
 - Open [http://localhost:3000/dashboard/events/[id]](http://localhost:3000/dashboard/events/[id]) — Event Control Center (Overview tab).
 - Open [http://localhost:3000/dashboard/events/[id]/tasks](http://localhost:3000/dashboard/events/[id]/tasks) — Event Tasks tab (CRUD, filters, quick status updates).
+- Open [http://localhost:3000/dashboard/events/[id]/schedule](http://localhost:3000/dashboard/events/[id]/schedule) — Event Schedule / Agenda tab (grouped by day, bounds check).
 - Open [http://localhost:3000/dashboard/events/[id]/settings](http://localhost:3000/dashboard/events/[id]/settings) — Event Settings & Lifecycle tab.
+- Open [http://localhost:3000/dashboard/calendar](http://localhost:3000/dashboard/calendar) — Master Calendar (Month Grid & List views across all user events).
 - Open [http://localhost:3000/profile](http://localhost:3000/profile) — view and edit profile name / change password.
 - Open [http://localhost:3000/api/health](http://localhost:3000/api/health) — returns `{"status":"ok"}` confirming database connectivity.
 
@@ -88,6 +90,11 @@ npx tsx scripts/test-phase2.ts
 Verify Phase 3A (Control Center, Attention Rules, Task CRUD, Overdue Math, Per-Role Permissions, Audit Logs):
 ```bash
 npx tsx scripts/test-phase3a.ts
+```
+
+Verify Phase 3B (Schedule CRUD, Bounds Warnings, Agenda Day Grouping, Master Calendar Isolation, Month Grid & Leap Year):
+```bash
+npx tsx scripts/test-phase3b.ts
 ```
 
 ### 7. (Optional) Prisma Studio

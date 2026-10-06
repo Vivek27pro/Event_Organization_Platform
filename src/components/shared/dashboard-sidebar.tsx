@@ -11,7 +11,7 @@ import { logoutAction } from "@/features/auth/actions";
 import { auth } from "@/auth";
 
 interface DashboardSidebarProps {
-  activeTab?: "dashboard" | "events" | "profile";
+  activeTab?: "dashboard" | "events" | "calendar" | "profile";
 }
 
 export async function DashboardSidebar({ activeTab }: DashboardSidebarProps) {
@@ -54,6 +54,18 @@ export async function DashboardSidebar({ activeTab }: DashboardSidebarProps) {
         >
           <CalendarCheck2 className="h-4 w-4" />
           <span>Events</span>
+        </Link>
+
+        <Link
+          href="/dashboard/calendar"
+          className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+            activeTab === "calendar"
+              ? "bg-primary/10 text-primary font-semibold"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+          }`}
+        >
+          <Calendar className="h-4 w-4" />
+          <span>Calendar</span>
         </Link>
 
         <Link

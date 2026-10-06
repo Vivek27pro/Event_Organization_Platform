@@ -18,6 +18,10 @@ export type Action =
   | "task:update"
   | "task:status_change"
   | "task:delete"
+  | "schedule:create"
+  | "schedule:read"
+  | "schedule:update"
+  | "schedule:delete"
   | (string & {});
 
 export interface UserPermissionContext {
@@ -136,6 +140,20 @@ export function can(
 
     // Task creation, editing details, deleting: OWNER and MANAGER only
     if (action === "task:create" || action === "task:update" || action === "task:delete") {
+      return eventRole === "OWNER" || eventRole === "MANAGER";
+    }
+
+    // Schedule reading: All members
+    if (action === "schedule:read") {
+      return true;
+    }
+
+    // Schedule management: OWNER and MANAGER only
+    if (
+      action === "schedule:create" ||
+      action === "schedule:update" ||
+      action === "schedule:delete"
+    ) {
       return eventRole === "OWNER" || eventRole === "MANAGER";
     }
 
