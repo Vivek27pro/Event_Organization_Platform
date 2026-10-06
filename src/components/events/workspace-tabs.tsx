@@ -1,0 +1,79 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { LayoutDashboard, CheckSquare, Settings, ArrowLeft } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface WorkspaceTabsProps {
+  eventId: string;
+}
+
+export function WorkspaceTabs({ eventId }: WorkspaceTabsProps) {
+  const pathname = usePathname();
+
+  const baseUrl = `/dashboard/events/${eventId}`;
+
+  if (pathname.endsWith("/edit")) {
+    return (
+      <div className="border-b border-border bg-card/40 backdrop-blur-sm -mx-4 px-4 sm:-mx-6 sm:px-6 mb-6 py-2.5">
+        <Link
+          href={`${baseUrl}/settings`}
+          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Back to Event Settings</span>
+        </Link>
+      </div>
+    );
+  }
+
+  const tabs = [
+    {
+      name: "Overview",
+      href: baseUrl,
+      icon: LayoutDashboard,
+      isActive: pathname === baseUrl,
+    },
+    {
+      name: "Tasks",
+      href: `${baseUrl}/tasks`,
+      icon: CheckSquare,
+      isActive: pathname.startsWith(`${baseUrl}/tasks`),
+    },
+    {
+      name: "Settings",
+      href: `${baseUrl}/settings`,
+      icon: Settings,
+      isActive: pathname.startsWith(`${baseUrl}/settings`),
+    },
+  ];
+
+  return (
+    <div className="border-b border-border bg-card/40 backdrop-blur-sm -mx-4 px-4 sm:-mx-6 sm:px-6 mb-6">
+      <nav
+        aria-label="Event workspace navigation"
+        className="flex space-x-2 sm:space-x-4 overflow-x-auto scrollbar-none py-2"
+      >
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <Link
+              key={tab.name}
+              href={tab.href}
+              className={cn(
+                "inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-colors",
+                tab.isActive
+                  ? "bg-primary text-primary-foreground shadow-xs font-semibold"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{tab.name}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

@@ -62,7 +62,7 @@ export type EventFormInput = z.infer<typeof eventFormSchema>;
  * Validates requirements specifically needed for PUBLISHING an event.
  * Publishing requires: name, category, start date/time, and a venue or meeting link.
  */
-export function validateEventForPublishing(data: EventFormInput): { isValid: boolean; errors: string[] } {
+export function validateEventForPublishing(data: Partial<EventFormInput>): { isValid: boolean; errors: string[] } {
   const errors: string[] = [];
 
   if (!data.name || data.name.trim().length === 0) {

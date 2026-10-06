@@ -13,10 +13,11 @@ export type Action =
   | "event:delete"
   | "event:publish"
   | "event:cancel"
-  | "task:manage"
-  | "guest:manage"
-  | "vendor:manage"
-  | "form:manage"
+  | "task:create"
+  | "task:read"
+  | "task:update"
+  | "task:status_change"
+  | "task:delete"
   | (string & {});
 
 export interface UserPermissionContext {
@@ -29,18 +30,50 @@ export interface EventResourceContext {
   ownerId?: string;
   status?: EventStatus | string;
   members?: Array<{ userId: string; role: EventRole | string }>;
+  assigneeId?: string | null;
+  event?: EventResourceContext;
   [key: string]: unknown;
+}
+
+/**
+ * Resolves the user's role on an event based on ownerId and membership list.
+ */
+export function getUserEventRole(
+  userId: string,
+  resource?: EventResourceContext | null
+): EventRole | null {
+  if (!resource) return null;
+
+  const ownerId = resource.ownerId || resource.event?.ownerId;
+  if (ownerId && ownerId === userId) {
+    return "OWNER";
+  }
+
+  const members = resource.members || resource.event?.members;
+  if (members && Array.isArray(members)) {
+    const member = members.find((m) => m.userId === userId);
+    if (member) {
+      return member.role as EventRole;
+    }
+  }
+
+  return null;
 }
 
 /**
  * Evaluates whether a user can perform an action on a given resource.
  *
- * Phase 2 Permissions Logic:
+ * Phase 3A Permissions Logic:
  * - ADMIN: Granted all permissions.
  * - Authenticated users: Can create events, edit their profile.
- * - Event Actions (read, update, publish, cancel, delete):
- *   Only event OWNER (via ownerId or EventMember with role OWNER) can perform these actions.
- *   - Only DRAFT events can be deleted. Published events cannot be deleted (they must be cancelled instead).
+ * - Event Actions:
+ *   - Read: Any event member (OWNER, MANAGER, FINANCE, GUEST_MANAGER, VOLUNTEER).
+ *   - Update, Publish, Cancel, Delete: Only event OWNER.
+ * - Task Actions:
+ *   - Full task access (create, update, delete, status_change): OWNER and MANAGER.
+ *   - VOLUNTEER: Can view tasks and change the status of tasks assigned to them only.
+ *   - FINANCE and GUEST_MANAGER: Can view tasks only.
+ *   - Non-members: No access.
  */
 export function can(
   user: UserPermissionContext | null | undefined,
@@ -66,31 +99,60 @@ export function can(
     return true;
   }
 
-  // Event-specific actions
+  // Event & Task resource checks
   const eventResource = resource as EventResourceContext | undefined;
   if (eventResource) {
-    const isOwner =
-      eventResource.ownerId === user.id ||
-      eventResource.members?.some(
-        (m) => m.userId === user.id && m.role === "OWNER"
-      );
+    const eventRole = getUserEventRole(user.id, eventResource);
 
-    if (!isOwner) {
+    // Non-members have no access to event resources
+    if (!eventRole) {
       return false;
     }
 
-    if (action === "event:read" || action === "event:update" || action === "event:publish") {
+    // Event reading: Any member
+    if (action === "event:read") {
       return true;
     }
 
+    // Event updates and publishing: OWNER only
+    if (action === "event:update" || action === "event:publish") {
+      return eventRole === "OWNER";
+    }
+
     if (action === "event:cancel") {
-      // Published events can be cancelled
-      return eventResource.status === "PUBLISHED";
+      const status = eventResource.status || eventResource.event?.status;
+      return eventRole === "OWNER" && status === "PUBLISHED";
     }
 
     if (action === "event:delete") {
-      // Soft rule: Only DRAFT events can be deleted. Published events cannot be deleted.
-      return !eventResource.status || eventResource.status === "DRAFT";
+      const status = eventResource.status || eventResource.event?.status;
+      return eventRole === "OWNER" && (!status || status === "DRAFT");
+    }
+
+    // Task reading: All members
+    if (action === "task:read") {
+      return true;
+    }
+
+    // Task creation, editing details, deleting: OWNER and MANAGER only
+    if (action === "task:create" || action === "task:update" || action === "task:delete") {
+      return eventRole === "OWNER" || eventRole === "MANAGER";
+    }
+
+    // Quick task status change:
+    // OWNER and MANAGER: any task
+    // VOLUNTEER: only tasks assigned to them
+    if (action === "task:status_change") {
+      if (eventRole === "OWNER" || eventRole === "MANAGER") {
+        return true;
+      }
+      if (eventRole === "VOLUNTEER") {
+        const assigneeId =
+          eventResource.assigneeId ||
+          (eventResource as { task?: { assigneeId?: string | null } }).task?.assigneeId;
+        return assigneeId === user.id;
+      }
+      return false;
     }
   }
 
@@ -114,15 +176,21 @@ export async function requireUser() {
 }
 
 /**
- * Helper to fetch an event and verify that the user is its OWNER.
- * Returns the event if authorized, or throws an error.
+ * Helper to fetch an event and verify that the user is an event member.
+ * Returns the event, role, and member record if authorized, or throws an error.
  */
-export async function requireEventOwner(eventId: string, userId: string) {
+export async function requireEventMember(eventId: string, userId: string) {
   const event = await prisma.event.findUnique({
     where: { id: eventId },
     include: {
       category: true,
-      members: true,
+      members: {
+        include: {
+          user: {
+            select: { id: true, name: true, email: true },
+          },
+        },
+      },
     },
   });
 
@@ -130,11 +198,24 @@ export async function requireEventOwner(eventId: string, userId: string) {
     throw new Error("Event not found");
   }
 
-  const isOwner =
-    event.ownerId === userId ||
-    event.members.some((m) => m.userId === userId && m.role === "OWNER");
+  const role = getUserEventRole(userId, event);
+  if (!role) {
+    throw new Error("Unauthorized: You do not have access to this event.");
+  }
 
-  if (!isOwner) {
+  const member = event.members.find((m) => m.userId === userId);
+
+  return { event, role, member };
+}
+
+/**
+ * Helper to fetch an event and verify that the user is its OWNER.
+ * Returns the event if authorized, or throws an error.
+ */
+export async function requireEventOwner(eventId: string, userId: string) {
+  const { event, role } = await requireEventMember(eventId, userId);
+
+  if (role !== "OWNER") {
     throw new Error("Unauthorized: You do not own this event.");
   }
 

@@ -67,6 +67,9 @@ npm run dev
 - Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard) — protected user dashboard.
 - Open [http://localhost:3000/dashboard/events](http://localhost:3000/dashboard/events) — "My Events" list with search & status filters.
 - Open [http://localhost:3000/dashboard/events/new](http://localhost:3000/dashboard/events/new) — 7-step guided event creation wizard.
+- Open [http://localhost:3000/dashboard/events/[id]](http://localhost:3000/dashboard/events/[id]) — Event Control Center (Overview tab).
+- Open [http://localhost:3000/dashboard/events/[id]/tasks](http://localhost:3000/dashboard/events/[id]/tasks) — Event Tasks tab (CRUD, filters, quick status updates).
+- Open [http://localhost:3000/dashboard/events/[id]/settings](http://localhost:3000/dashboard/events/[id]/settings) — Event Settings & Lifecycle tab.
 - Open [http://localhost:3000/profile](http://localhost:3000/profile) — view and edit profile name / change password.
 - Open [http://localhost:3000/api/health](http://localhost:3000/api/health) — returns `{"status":"ok"}` confirming database connectivity.
 
@@ -80,6 +83,11 @@ npx tsx scripts/test-phase1.ts
 Verify Phase 2 (Event Creation, Categories, Publishing, Ownership Permissions, Delete Rules):
 ```bash
 npx tsx scripts/test-phase2.ts
+```
+
+Verify Phase 3A (Control Center, Attention Rules, Task CRUD, Overdue Math, Per-Role Permissions, Audit Logs):
+```bash
+npx tsx scripts/test-phase3a.ts
 ```
 
 ### 7. (Optional) Prisma Studio

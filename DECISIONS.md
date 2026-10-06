@@ -31,4 +31,13 @@ Decisions made when the brief was ambiguous or required engineering choices. Eac
 | 16 | Dedicated `AuditLog` table for event mutations (`EVENT_PUBLISHED`, `EVENT_CANCELLED`, `EVENT_DELETED`) | Provides immutable operational history with JSON metadata for security and traceability. |
 | 17 | Slug-based idempotent category seeding with support for user-scoped custom categories | System categories are protected and accessible to all; user-defined categories are private to their creator with length and duplicate checks. |
 
+## Phase 3A — Event Control Center & Tasks
+| # | Decision | Reason |
+|---|----------|--------|
+| 18 | Compute overdue dynamically rather than storing as a database column | Avoids stale booleans, clock drift, and requirement for background cron jobs. A task is overdue if `deadline < now && status !== "COMPLETED"`. |
+| 19 | Pure rule-based attention engine in `src/features/events/attention.ts` | Decouples business rules from React components. Pure function accepts current timestamp, making rules 100% deterministic, testable, and maintainable. |
+| 20 | Per-event role permission matrix for tasks | OWNER and MANAGER get full task CRUD; VOLUNTEER can view tasks and update status of tasks assigned specifically to them; FINANCE and GUEST_MANAGER have read-only access; non-members get zero access. |
+| 21 | Strict policy against fake or hardcoded mock statistics | Trust is paramount. Cards for unbuilt modules (Registrations, Revenue, Confirmed Vendors) explicitly display "Not set up yet" with future phase references. |
+| 22 | Unified workspace layout (`/dashboard/events/[id]/*`) with horizontal tabs | Provides seamless context across Overview, Tasks, and Settings tabs with responsive horizontal scrolling on mobile viewports. |
+
 

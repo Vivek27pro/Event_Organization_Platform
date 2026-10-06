@@ -23,5 +23,9 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] Direct banner image uploads to cloud storage (S3 / Cloudinary) to replace URL stub
 - [ ] Recurring / multi-session agenda builder
 - [ ] Event cloning / duplicate event from template
+- [ ] Task sub-tasks and task dependencies (blocked-by / blocking)
+- [ ] Task file attachments and comment discussions
+- [ ] Bulk task operations (bulk assign, bulk status transition, bulk delete)
+- [ ] Task export to CSV / PDF
 
 

@@ -1,0 +1,248 @@
+export interface EventAttentionInput {
+  id: string;
+  status: "DRAFT" | "PUBLISHED" | "COMPLETED" | "CANCELLED" | string;
+  startsAt?: Date | string | null;
+  endsAt?: Date | string | null;
+  venueName?: string | null;
+  meetingUrl?: string | null;
+  description?: string | null;
+}
+
+export interface TaskAttentionInput {
+  id: string;
+  status: "TODO" | "IN_PROGRESS" | "COMPLETED" | string;
+  deadline?: Date | string | null;
+}
+
+export interface AttentionItem {
+  id: string;
+  title: string;
+  message: string;
+  severity: "critical" | "warning" | "info";
+  href?: string;
+  linkText?: string;
+}
+
+const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
+const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+
+/**
+ * Checks if a task is overdue (deadline passed and status is not COMPLETED).
+ */
+export function isTaskOverdue(task: TaskAttentionInput, now: Date = new Date()): boolean {
+  if (task.status === "COMPLETED" || !task.deadline) {
+    return false;
+  }
+  const deadlineTime = new Date(task.deadline).getTime();
+  return deadlineTime < now.getTime();
+}
+
+/**
+ * Checks if a task is due within the next 3 days (not completed, deadline between now and now + 3 days).
+ */
+export function isTaskDueSoon(task: TaskAttentionInput, now: Date = new Date()): boolean {
+  if (task.status === "COMPLETED" || !task.deadline) {
+    return false;
+  }
+  const deadlineTime = new Date(task.deadline).getTime();
+  const nowTime = now.getTime();
+  const diff = deadlineTime - nowTime;
+  return diff >= 0 && diff <= THREE_DAYS_MS;
+}
+
+/**
+ * Computes task statistics: total, completed, completion percentage (0 if 0 tasks),
+ * overdue tasks count, and tasks due in the next 3 days.
+ */
+export function calculateTaskStats(
+  tasks: TaskAttentionInput[],
+  now: Date = new Date()
+): {
+  total: number;
+  completed: number;
+  percentage: number;
+  overdueCount: number;
+  dueSoonCount: number;
+} {
+  const total = tasks.length;
+  if (total === 0) {
+    return {
+      total: 0,
+      completed: 0,
+      percentage: 0,
+      overdueCount: 0,
+      dueSoonCount: 0,
+    };
+  }
+
+  let completed = 0;
+  let overdueCount = 0;
+  let dueSoonCount = 0;
+
+  for (const t of tasks) {
+    if (t.status === "COMPLETED") {
+      completed++;
+    } else {
+      if (isTaskOverdue(t, now)) {
+        overdueCount++;
+      } else if (isTaskDueSoon(t, now)) {
+        dueSoonCount++;
+      }
+    }
+  }
+
+  const percentage = Math.round((completed / total) * 100);
+
+  return {
+    total,
+    completed,
+    percentage,
+    overdueCount,
+    dueSoonCount,
+  };
+}
+
+/**
+ * Calculates human-friendly remaining days or event status string.
+ */
+export function getDaysRemaining(
+  startsAt?: Date | string | null,
+  endsAt?: Date | string | null,
+  now: Date = new Date()
+): {
+  label: string;
+  status: "upcoming" | "in_progress" | "ended" | "unset";
+  days?: number;
+} {
+  if (!startsAt) {
+    return { label: "Date not set", status: "unset" };
+  }
+
+  const startTime = new Date(startsAt).getTime();
+  const endTime = endsAt ? new Date(endsAt).getTime() : null;
+  const nowTime = now.getTime();
+
+  if (endTime && nowTime > endTime) {
+    return { label: "Event finished", status: "ended" };
+  }
+
+  if (nowTime > startTime) {
+    if (endTime && nowTime <= endTime) {
+      return { label: "Happening now", status: "in_progress" };
+    }
+    return { label: "Event started", status: "in_progress" };
+  }
+
+  const diffMs = startTime - nowTime;
+  const days = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
+
+  if (days <= 0) {
+    return { label: "Starts today", status: "upcoming", days: 0 };
+  }
+  if (days === 1) {
+    return { label: "Tomorrow (1 day left)", status: "upcoming", days: 1 };
+  }
+  return { label: `${days} days left`, status: "upcoming", days };
+}
+
+/**
+ * Pure rule-based attention engine.
+ * Evaluates the 6 required rules:
+ * 1. event is a DRAFT and starts in less than 14 days
+ * 2. no venue or meeting link set
+ * 3. no description set
+ * 4. no tasks created yet
+ * 5. N overdue tasks
+ * 6. tasks due within 3 days
+ */
+export function getEventAttentionItems(
+  event: EventAttentionInput,
+  tasks: TaskAttentionInput[],
+  now: Date = new Date()
+): AttentionItem[] {
+  const items: AttentionItem[] = [];
+
+  // Rule 1: event is a DRAFT and starts in less than 14 days
+  if (event.status === "DRAFT" && event.startsAt) {
+    const startTime = new Date(event.startsAt).getTime();
+    const diff = startTime - now.getTime();
+    if (diff < FOURTEEN_DAYS_MS) {
+      items.push({
+        id: "draft_starting_soon",
+        title: "Draft Event Starting Soon",
+        message: "This event is scheduled to start in less than 14 days but is still in Draft status.",
+        severity: "critical",
+        href: `/dashboard/events/${event.id}/settings`,
+        linkText: "Review & Publish",
+      });
+    }
+  }
+
+  // Rule 2: no venue or meeting link set
+  const hasVenue = Boolean(event.venueName && event.venueName.trim().length > 0);
+  const hasMeeting = Boolean(event.meetingUrl && event.meetingUrl.trim().length > 0);
+  if (!hasVenue && !hasMeeting) {
+    items.push({
+      id: "missing_location",
+      title: "No Location or Meeting Link",
+      message: "Attendees need to know where the event is taking place. Specify a venue or online meeting link.",
+      severity: "warning",
+      href: `/dashboard/events/${event.id}/edit`,
+      linkText: "Add Location",
+    });
+  }
+
+  // Rule 3: no description set
+  const hasDescription = Boolean(event.description && event.description.trim().length > 0);
+  if (!hasDescription) {
+    items.push({
+      id: "missing_description",
+      title: "Missing Event Description",
+      message: "Add an event description so your team and attendees understand event scope and details.",
+      severity: "info",
+      href: `/dashboard/events/${event.id}/edit`,
+      linkText: "Add Description",
+    });
+  }
+
+  // Rule 4: no tasks created yet
+  if (tasks.length === 0) {
+    items.push({
+      id: "no_tasks",
+      title: "No Tasks Created",
+      message: "Break down event preparation into actionable checklists and delegate to team members.",
+      severity: "info",
+      href: `/dashboard/events/${event.id}/tasks`,
+      linkText: "Add First Task",
+    });
+  }
+
+  // Calculate task counts
+  const stats = calculateTaskStats(tasks, now);
+
+  // Rule 5: N overdue tasks
+  if (stats.overdueCount > 0) {
+    items.push({
+      id: "overdue_tasks",
+      title: `${stats.overdueCount} Overdue Task${stats.overdueCount > 1 ? "s" : ""}`,
+      message: `${stats.overdueCount} task${stats.overdueCount > 1 ? "s have" : " has"} passed their deadline and still require completion.`,
+      severity: "critical",
+      href: `/dashboard/events/${event.id}/tasks?status=all&overdue=true`,
+      linkText: "View Overdue Tasks",
+    });
+  }
+
+  // Rule 6: tasks due within 3 days
+  if (stats.dueSoonCount > 0) {
+    items.push({
+      id: "tasks_due_soon",
+      title: `${stats.dueSoonCount} Task${stats.dueSoonCount > 1 ? "s" : ""} Due Soon`,
+      message: `${stats.dueSoonCount} task${stats.dueSoonCount > 1 ? "s are" : " is"} due within the next 3 days.`,
+      severity: "warning",
+      href: `/dashboard/events/${event.id}/tasks`,
+      linkText: "View Tasks",
+    });
+  }
+
+  return items;
+}
