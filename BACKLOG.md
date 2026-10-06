@@ -20,4 +20,8 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] Shared distributed store (Redis / Upstash) for multi-instance rate limiting in production
 - [ ] Production email provider integration (Resend / AWS SES) to replace console email transport
 - [ ] Multi-factor authentication (MFA / 2FA via TOTP or SMS)
+- [ ] Direct banner image uploads to cloud storage (S3 / Cloudinary) to replace URL stub
+- [ ] Recurring / multi-session agenda builder
+- [ ] Event cloning / duplicate event from template
+
 

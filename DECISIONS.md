@@ -21,3 +21,14 @@ Decisions made when the brief was ambiguous or required engineering choices. Eac
 | 10 | Generic error messages for credential failures and forgot-password requests | Prevents account enumeration by returning identical responses ("Invalid email or password" / "If an account exists...") regardless of whether the target email is registered. |
 | 11 | Permissions architecture with global roles and future per-event extension points | Implements clean `can(user, action, resource)` and `requireUser()` helpers today for `ADMIN` vs `USER`, with clear extension hooks reserved for Phase 2 event-level roles (`ORGANIZER`, `STAFF`, etc.). |
 
+## Phase 2 — Core Event Lifecycle
+| # | Decision | Reason |
+|---|----------|--------|
+| 12 | Store all event dates and timestamps in UTC, format in user's local timezone on client | Eliminates DST calculation bugs and timezone ambiguities across distributed teams and attendees. |
+| 13 | Store monetary amounts strictly in integer paise (`totalBudgetPaise`) | Eliminates floating-point rounding errors (e.g. `0.1 + 0.2 !== 0.3`). 1 Rupee = 100 paise. Formatted as ₹ on display. |
+| 14 | Soft deletion policy: only DRAFT events can be deleted; PUBLISHED events must be CANCELLED | Ensures audit compliance, preserves ticket/attendee records, and prevents accidental data destruction for public events. |
+| 15 | Automatic creator assignment as `OWNER` in `EventMember` | Enforces unified role-based authorization from Day 1 so subsequent phases (Manager, Finance, Volunteer) build on the same membership table. |
+| 16 | Dedicated `AuditLog` table for event mutations (`EVENT_PUBLISHED`, `EVENT_CANCELLED`, `EVENT_DELETED`) | Provides immutable operational history with JSON metadata for security and traceability. |
+| 17 | Slug-based idempotent category seeding with support for user-scoped custom categories | System categories are protected and accessible to all; user-defined categories are private to their creator with length and duplicate checks. |
+
+

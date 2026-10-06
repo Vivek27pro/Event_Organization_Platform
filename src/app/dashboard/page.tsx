@@ -6,16 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Calendar,
-  LayoutDashboard,
-  User,
-  LogOut,
   Shield,
   Sparkles,
   CheckCircle2,
   Clock,
-  Menu,
 } from "lucide-react";
-import { logoutAction } from "@/features/auth/actions";
+import { DashboardSidebar } from "@/components/shared/dashboard-sidebar";
 
 export default async function DashboardPage() {
   const sessionUser = await requireUser();
@@ -26,91 +22,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">
-      {/* Sidebar Placeholder */}
-      <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-border bg-card/60 backdrop-blur-md flex flex-col">
-        {/* Brand */}
-        <div className="h-16 px-6 border-b border-border flex items-center justify-between">
-          <Link href="/dashboard" className="flex items-center gap-2.5 font-bold text-lg">
-            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground">
-              <Calendar className="h-4 w-4" />
-            </div>
-            <span>Event Platform</span>
-          </Link>
-          <div className="md:hidden">
-            <Button variant="ghost" size="icon" aria-label="Toggle Menu">
-              <Menu className="h-5 w-5" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Navigation Links */}
-        <div className="flex-1 py-4 px-3 space-y-1">
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg bg-primary/10 text-primary"
-          >
-            <LayoutDashboard className="h-4 w-4" />
-            <span>Dashboard</span>
-          </Link>
-
-          <Link
-            href="/profile"
-            className="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-          >
-            <User className="h-4 w-4" />
-            <span>Profile Settings</span>
-          </Link>
-
-          <div className="pt-6 px-3">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-              Upcoming Modules
-            </p>
-            <div className="space-y-1 text-xs text-muted-foreground/70">
-              <div className="flex items-center gap-2 py-1.5">
-                <div className="h-1.5 w-1.5 rounded-full bg-border" />
-                <span>Events (Phase 2)</span>
-              </div>
-              <div className="flex items-center gap-2 py-1.5">
-                <div className="h-1.5 w-1.5 rounded-full bg-border" />
-                <span>Tasks & Milestones (Phase 3)</span>
-              </div>
-              <div className="flex items-center gap-2 py-1.5">
-                <div className="h-1.5 w-1.5 rounded-full bg-border" />
-                <span>Ticketing & Registration (Phase 4)</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* User preview & Logout footer */}
-        <div className="p-4 border-t border-border mt-auto">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="h-9 w-9 shrink-0 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-semibold text-sm">
-                {(user?.name || "U")[0]?.toUpperCase()}
-              </div>
-              <div className="truncate">
-                <p className="text-sm font-medium text-foreground truncate">
-                  {user?.name || "User"}
-                </p>
-                <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-              </div>
-            </div>
-
-            <form action={logoutAction}>
-              <Button
-                variant="ghost"
-                size="icon"
-                type="submit"
-                title="Log Out"
-                className="text-muted-foreground hover:text-destructive"
-              >
-                <LogOut className="h-4 w-4" />
-              </Button>
-            </form>
-          </div>
-        </div>
-      </aside>
+      <DashboardSidebar activeTab="dashboard" />
 
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col min-w-0">
@@ -119,23 +31,22 @@ export default async function DashboardPage() {
           <div className="flex items-center gap-2">
             <h1 className="text-lg font-semibold text-foreground">Dashboard</h1>
             <Badge variant="outline" className="text-xs ml-2">
-              Phase 1 Active
+              Phase 2 Active
             </Badge>
           </div>
 
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/profile">
-                <User className="h-4 w-4 mr-2" />
-                Manage Profile
+            <Button variant="default" size="sm" asChild>
+              <Link href="/dashboard/events/new">
+                <Calendar className="h-4 w-4 mr-1.5" />
+                Create Event
               </Link>
             </Button>
-            <form action={logoutAction}>
-              <Button variant="secondary" size="sm" type="submit">
-                <LogOut className="h-4 w-4 mr-1.5" />
-                Sign Out
-              </Button>
-            </form>
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/dashboard/events">
+                My Events
+              </Link>
+            </Button>
           </div>
         </header>
 

@@ -47,10 +47,11 @@ Or using local Homebrew PostgreSQL:
 brew services start postgresql@16
 ```
 
-### 4. Run migrations & generate Prisma client
+### 4. Run migrations, seed categories & generate Prisma client
 
 ```bash
 npx prisma migrate dev
+npx prisma db seed
 npx prisma generate
 ```
 
@@ -63,15 +64,22 @@ npm run dev
 - Open [http://localhost:3000](http://localhost:3000) — to view the Event Platform home page.
 - Open [http://localhost:3000/register](http://localhost:3000/register) — register a new account.
 - Open [http://localhost:3000/login](http://localhost:3000/login) — sign in.
-- Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard) — protected user dashboard shell.
+- Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard) — protected user dashboard.
+- Open [http://localhost:3000/dashboard/events](http://localhost:3000/dashboard/events) — "My Events" list with search & status filters.
+- Open [http://localhost:3000/dashboard/events/new](http://localhost:3000/dashboard/events/new) — 7-step guided event creation wizard.
 - Open [http://localhost:3000/profile](http://localhost:3000/profile) — view and edit profile name / change password.
 - Open [http://localhost:3000/api/health](http://localhost:3000/api/health) — returns `{"status":"ok"}` confirming database connectivity.
 
-### 6. Run Phase 1 Test Suite
+### 6. Run Test Suites
 
-To verify all authentication, token hashing, password encryption, rate limiting, and permissions logic:
+Verify Phase 1 (Auth, Tokens, Rate Limiter, Permissions):
 ```bash
 npx tsx scripts/test-phase1.ts
+```
+
+Verify Phase 2 (Event Creation, Categories, Publishing, Ownership Permissions, Delete Rules):
+```bash
+npx tsx scripts/test-phase2.ts
 ```
 
 ### 7. (Optional) Prisma Studio

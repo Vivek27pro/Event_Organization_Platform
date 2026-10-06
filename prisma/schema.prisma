@@ -1,5 +1,6 @@
 // Prisma schema — Event Organization Platform
 // Phase 1: Authentication, Roles & Permissions
+// Phase 2: Core Event Lifecycle, Categories, Roles & Audit Logging
 
 generator client {
   provider = "prisma-client-js"
@@ -22,6 +23,38 @@ enum IntendedUse {
   MANAGE_FOR_ORG
 }
 
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  COMPLETED
+  CANCELLED
+}
+
+enum EventMode {
+  IN_PERSON
+  ONLINE
+  HYBRID
+}
+
+enum EventVisibility {
+  PUBLIC
+  PRIVATE
+  INVITE_ONLY
+}
+
+enum PaymentType {
+  FREE
+  PAID
+}
+
+enum EventRole {
+  OWNER
+  MANAGER
+  FINANCE
+  GUEST_MANAGER
+  VOLUNTEER
+}
+
 model User {
   id              String       @id @default(cuid())
   name            String?
@@ -35,6 +68,10 @@ model User {
 
   verificationTokens  VerificationToken[]
   passwordResetTokens PasswordResetToken[]
+  createdCategories   EventCategory[]      @relation("CreatedCategories")
+  ownedEvents         Event[]              @relation("OwnedEvents")
+  eventMemberships    EventMember[]        @relation("EventMemberships")
+  auditLogs           AuditLog[]
 
   @@map("users")
 }
@@ -67,4 +104,86 @@ model PasswordResetToken {
 
   @@index([identifier])
   @@map("password_reset_tokens")
+}
+
+model EventCategory {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  isSystem    Boolean  @default(false) @map("is_system")
+  createdById String?  @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  createdBy User?   @relation("CreatedCategories", fields: [createdById], references: [id], onDelete: SetNull)
+  events    Event[]
+
+  @@index([createdById])
+  @@map("event_categories")
+}
+
+model Event {
+  id                 String          @id @default(cuid())
+  name               String
+  description        String?         @db.Text
+  categoryId         String          @map("category_id")
+  ownerId            String          @map("owner_id")
+  status             EventStatus     @default(DRAFT)
+  mode               EventMode       @default(IN_PERSON)
+  startsAt           DateTime?       @map("starts_at")
+  endsAt             DateTime?       @map("ends_at")
+  venueName          String?         @map("venue_name")
+  address            String?         @map("address")
+  meetingUrl         String?         @map("meeting_url")
+  bannerUrl          String?         @map("banner_url")
+  expectedAttendees  Int?            @map("expected_attendees")
+  maxCapacity        Int?            @map("max_capacity")
+  visibility         EventVisibility @default(PUBLIC)
+  ageGroup           String?         @map("age_group")
+  requirementsText   String?         @db.Text @map("requirements_text")
+  totalBudgetPaise   Int?            @map("total_budget_paise")
+  paymentType        PaymentType     @default(FREE) @map("payment_type")
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+
+  category EventCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  owner    User          @relation("OwnedEvents", fields: [ownerId], references: [id], onDelete: Cascade)
+  members  EventMember[]
+
+  @@index([ownerId])
+  @@index([categoryId])
+  @@index([status])
+  @@map("events")
+}
+
+model EventMember {
+  id        String    @id @default(cuid())
+  eventId   String    @map("event_id")
+  userId    String    @map("user_id")
+  role      EventRole @default(OWNER)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation("EventMemberships", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+  @@map("event_members")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?  @map("user_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@map("audit_logs")
 }
