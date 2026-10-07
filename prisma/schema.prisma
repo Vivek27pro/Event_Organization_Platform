@@ -144,6 +144,20 @@ enum DocumentCategory {
   OTHER
 }
 
+enum OrderStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  EXPIRED
+  CANCELLED
+}
+
+enum TicketStatus {
+  VALID
+  CANCELLED
+  USED
+}
+
 model User {
   id              String       @id @default(cuid())
   name            String?
@@ -242,6 +256,8 @@ model Event {
   paymentType        PaymentType     @default(FREE) @map("payment_type")
   rsvpEnabled        Boolean         @default(false) @map("rsvp_enabled")
   rsvpTokenHash      String?         @unique @map("rsvp_token_hash")
+  publicSlug         String?         @unique @map("public_slug")
+  contactEmail       String?         @map("contact_email")
   createdAt          DateTime        @default(now()) @map("created_at")
   updatedAt          DateTime        @updatedAt @map("updated_at")
 
@@ -256,6 +272,9 @@ model Event {
   expenses      Expense[]
   forms         Form[]
   documents     Document[]
+  ticketTypes   TicketType[]
+  orders        Order[]
+  tickets       Ticket[]
 
   @@index([ownerId])
   @@index([categoryId])
@@ -515,4 +534,92 @@ model Document {
   @@index([uploadedById])
   @@map("documents")
 }
+
+model TicketType {
+  id            String      @id @default(cuid())
+  eventId       String      @map("event_id")
+  name          String      @db.VarChar(80)
+  description   String?     @db.VarChar(500)
+  pricePaise    Int         @default(0) @map("price_paise")
+  quantityTotal Int         @map("quantity_total")
+  maxPerOrder   Int         @default(10) @map("max_per_order")
+  saleStartsAt  DateTime?   @map("sale_starts_at")
+  saleEndsAt    DateTime?   @map("sale_ends_at")
+  benefits      Json?       // JSON array of strings
+  isActive      Boolean     @default(true) @map("is_active")
+  sortOrder     Int         @default(0) @map("sort_order")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  event      Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+  tickets    Ticket[]
+
+  @@index([eventId])
+  @@index([isActive])
+  @@map("ticket_types")
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  eventId         String      @map("event_id")
+  buyerName       String      @map("buyer_name") @db.VarChar(120)
+  buyerEmail      String      @map("buyer_email")
+  buyerPhone      String?     @map("buyer_phone") @db.VarChar(30)
+  status          OrderStatus @default(COMPLETED)
+  totalPaise      Int         @map("total_paise")
+  idempotencyKey  String      @unique @map("idempotency_key")
+  accessTokenHash String      @unique @map("access_token_hash")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  event      Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+  tickets    Ticket[]
+
+  @@index([eventId])
+  @@index([buyerEmail])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String   @id @default(cuid())
+  orderId        String   @map("order_id")
+  ticketTypeId   String   @map("ticket_type_id")
+  quantity       Int
+  unitPricePaise Int      @map("unit_price_paise")
+
+  order      Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ticketType TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([ticketTypeId])
+  @@map("order_items")
+}
+
+model Ticket {
+  id           String       @id @default(cuid())
+  orderId      String       @map("order_id")
+  eventId      String       @map("event_id")
+  ticketTypeId String       @map("ticket_type_id")
+  holderName   String       @map("holder_name") @db.VarChar(120)
+  code         String       @unique @db.VarChar(64)
+  status       TicketStatus @default(VALID)
+  checkedInAt  DateTime?    @map("checked_in_at")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  order      Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  event      Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticketType TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([eventId])
+  @@index([ticketTypeId])
+  @@index([code])
+  @@index([status])
+  @@map("tickets")
+}
+
 

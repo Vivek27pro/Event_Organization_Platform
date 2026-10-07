@@ -20,6 +20,7 @@ import {
   RsvpJoinInput,
   checkCapacityAvailable,
 } from "./schemas";
+import { computeEventOccupancy } from "@/features/tickets/validation";
 import { GuestStatus, GuestSource } from "@prisma/client";
 
 function getAppBaseUrl(): string {
@@ -614,7 +615,7 @@ export async function respondToPersonalRsvpAction(input: RsvpPersonalInput, clie
     return { success: false, error: "Invalid or expired invitation link." };
   }
 
-  // Capacity enforcement when confirming
+  // Capacity enforcement when confirming (shared occupancy across guests and tickets)
   if (parsed.data.status === GuestStatus.CONFIRMED && guest.event.maxCapacity) {
     const existingGuests = await prisma.guest.findMany({
       where: {
@@ -626,7 +627,13 @@ export async function respondToPersonalRsvpAction(input: RsvpPersonalInput, clie
     });
 
     const otherHeadcount = existingGuests.reduce((acc, g) => acc + (g.partySize || 1), 0);
-    const capacityCheck = checkCapacityAvailable(otherHeadcount, parsed.data.partySize, guest.event.maxCapacity);
+    // Phase 6A: Include completed ticket orders in shared capacity
+    // TODO (Phase 6B): PENDING ticket orders must also hold capacity
+    const ticketsCount = await prisma.ticket.count({
+      where: { eventId: guest.event.id, status: { not: "CANCELLED" } },
+    });
+    const currentOccupancy = computeEventOccupancy(otherHeadcount, ticketsCount);
+    const capacityCheck = checkCapacityAvailable(currentOccupancy, parsed.data.partySize, guest.event.maxCapacity);
 
     if (!capacityCheck.allowed) {
       return { success: false, error: "Event is full. Maximum attendee capacity has been reached." };
@@ -696,7 +703,7 @@ export async function registerViaGeneralJoinAction(input: RsvpJoinInput, clientI
     },
   });
 
-  // Capacity enforcement
+  // Capacity enforcement (shared occupancy across guests and tickets)
   if (event.maxCapacity) {
     const existingConfirmed = await prisma.guest.findMany({
       where: {
@@ -708,7 +715,13 @@ export async function registerViaGeneralJoinAction(input: RsvpJoinInput, clientI
     });
 
     const currentHeadcount = existingConfirmed.reduce((sum, g) => sum + (g.partySize || 1), 0);
-    const capacityCheck = checkCapacityAvailable(currentHeadcount, parsed.data.partySize, event.maxCapacity);
+    // Phase 6A: Include completed ticket orders in shared capacity
+    // TODO (Phase 6B): PENDING ticket orders must also hold capacity
+    const ticketsCount = await prisma.ticket.count({
+      where: { eventId: event.id, status: { not: "CANCELLED" } },
+    });
+    const currentOccupancy = computeEventOccupancy(currentHeadcount, ticketsCount);
+    const capacityCheck = checkCapacityAvailable(currentOccupancy, parsed.data.partySize, event.maxCapacity);
 
     if (!capacityCheck.allowed) {
       return { success: false, error: "Event is full. Maximum attendee capacity has been reached." };

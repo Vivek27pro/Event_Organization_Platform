@@ -10,9 +10,10 @@
 - **Phase 4B — Vendors & Budget Tracking**: Vendor directory with pipeline status tracking, service categories, dynamic payment status calculation, INR paise money storage capped at ₹1 crore, budget plans & out-of-pocket expenses, pure computation of spent/committed/remaining, Control Center financial cards, attention rules (11-16), Master Calendar vendor payment due items, and strict role gates (OWNER, MANAGER, FINANCE).
 - **Phase 5A — Custom Forms**: Custom form builder with 10 field types, 3 built-in templates, live preview, URL-safe cryptographically secure public ID, public submission page (`/f/[publicId]`) with rate limiting and silent honeypot anti-abuse, response viewer with submitted time and fields snapshot preservation, Control Center metrics card, attention rules (17 & 18), and strict PII protection in audit logs.
 - **Phase 5B — Documents & Attachments**: Secure document center with StorageProvider architecture outside web root (`STORAGE_DIR`), magic-byte content validation, traversal-safe 32-hex keys, 10MB/50-file/200MB limits, authenticated stream downloads, generic 404 for unauthorized requests, orphan audit script, vendor document count resolution, Control Center metrics, attention rules (19 & 20), and strict role gates (FINANCE restricted to contracts/invoices).
+- **Phase 6A — Ticket Types, Public Event Page & Free Registration**: Ticket type management (free & paid preview with integer paise and ₹1L max), public event page (`/e/[publicSlug]`) with schedule & organizer contact, public free checkout with anti-spam honeypot and rate limiting, deterministic idempotent order access token derivation, confirmation page (`/orders/[token]`) with online meeting link protection, strict parameterized `SELECT ... FOR UPDATE` row locks preventing overselling, shared capacity calculation between guests and tickets, attention rules 21-24, and strict buyer PII protection.
 
 ## Current Phase
-- **Phase 6A — Ticket Types, Public Event Page & Free Registration**: (In progress)
+- **Phase 6B — Razorpay Test Payments**: (Next pending phase — paid checkout, webhook verification, pending stock reservations, payment failures)
 
 ## Roadmap Note
 - **Phase 4A**: Guests & RSVP (Completed)
@@ -20,8 +21,8 @@
 - **Phase 5A**: Custom Forms (Completed)
 - **Phase 5B**: Documents & Attachments (Completed)
 - **Phase 6**: Attendee Tickets & Registration Payments
-  - **Phase 6A**: Ticket Types, Public Event Page & FREE Registration (Current)
-  - **Phase 6B**: Razorpay Test Payments (Paid checkout, webhooks, payment verification)
+  - **Phase 6A**: Ticket Types, Public Event Page & FREE Registration (Completed)
+  - **Phase 6B**: Razorpay Test Payments (Next)
   - **Phase 6C**: Digital Ticket QR, My Tickets Page & Event Page Customization
 - **Phase 7**: Public Event Discovery & Attendee Experience
 - **Phase 8**: AI Co-Pilot & Automation

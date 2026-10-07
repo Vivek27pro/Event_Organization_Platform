@@ -11,6 +11,7 @@ import {
   validateEventForPublishing,
   type EventFormInput,
 } from "./schemas";
+import { generatePublicSlug } from "@/features/tickets/validation";
 
 export interface ActionResult<T = unknown> {
   success: boolean;
@@ -309,6 +310,7 @@ export async function publishEventAction(input: EventFormInput): Promise<ActionR
       : null;
 
   let eventId = data.id;
+  let publicSlug: string;
 
   if (eventId) {
     const existing = await requireEventOwner(eventId, user.id);
@@ -319,6 +321,9 @@ export async function publishEventAction(input: EventFormInput): Promise<ActionR
         error: "You do not have permission to publish this event.",
       };
     }
+
+    // Slug is generated on first publish and never changes afterwards
+    publicSlug = existing.publicSlug || generatePublicSlug(data.name);
 
     await prisma.event.update({
       where: { id: eventId },
@@ -341,9 +346,12 @@ export async function publishEventAction(input: EventFormInput): Promise<ActionR
         requirementsText: data.requirementsText || null,
         totalBudgetPaise,
         paymentType: data.paymentType,
+        publicSlug,
       },
     });
   } else {
+    publicSlug = generatePublicSlug(data.name);
+
     const created = await prisma.$transaction(async (tx) => {
       const ev = await tx.event.create({
         data: {
@@ -366,6 +374,7 @@ export async function publishEventAction(input: EventFormInput): Promise<ActionR
           requirementsText: data.requirementsText || null,
           totalBudgetPaise,
           paymentType: data.paymentType,
+          publicSlug,
         },
       });
 
@@ -383,7 +392,7 @@ export async function publishEventAction(input: EventFormInput): Promise<ActionR
     eventId = created.id;
   }
 
-  // Write audit log entry
+  // Write audit log entry (Phase 6A: includes slug, never buyer PII)
   await logAuditEvent({
     userId: user.id,
     action: "EVENT_PUBLISHED",
@@ -393,6 +402,7 @@ export async function publishEventAction(input: EventFormInput): Promise<ActionR
       name: data.name,
       startsAt: startsAt?.toISOString(),
       mode: data.mode,
+      publicSlug,
     },
   });
 

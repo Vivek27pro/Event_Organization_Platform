@@ -50,6 +50,11 @@ export type Action =
   | "document:download"
   | "document:update"
   | "document:delete"
+  | "ticket:create"
+  | "ticket:read"
+  | "ticket:update"
+  | "ticket:delete"
+  | "order:read"
   | (string & {});
 
 export interface UserPermissionContext {
@@ -276,6 +281,20 @@ export function can(
         }
       }
       return false;
+    }
+
+    // Ticket & Order permissions
+    if (action === "ticket:read" || action === "order:read") {
+      return (
+        eventRole === "OWNER" ||
+        eventRole === "MANAGER" ||
+        eventRole === "FINANCE" ||
+        eventRole === "GUEST_MANAGER"
+      );
+    }
+
+    if (action === "ticket:create" || action === "ticket:update" || action === "ticket:delete") {
+      return eventRole === "OWNER" || eventRole === "MANAGER";
     }
 
     // Quick task status change:

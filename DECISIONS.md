@@ -87,6 +87,17 @@ Decisions made when the brief was ambiguous or required engineering choices. Eac
 | 48 | Strict omission of filenames and file contents from AuditLog and console | Document filenames and contents may contain confidential financial or personal information. AuditLog records log only event ID, category, and byte size. Original filenames and binary buffers are strictly barred from audit records and console logs. |
 | 49 | Route handler multipart body processing with early Content-Length validation | Multipart uploads are processed in Next.js App Router route handlers. An early check on the `Content-Length` header rejects requests exceeding 10 MB before reading entire payloads into memory, with a secondary buffer length assertion during streaming. |
 
+## Phase 6A — Ticket Types, Public Event Page & Free Registration
+| # | Decision | Reason |
+|---|----------|--------|
+| 50 | Integer paise for ticket prices with ₹1,00,000 (10,000,000 paise) limit and max 10 tickets per order | Postgres 32-bit signed `Int` maxes out at ~₹2.14 crore in paise. Capping tickets at ₹1,00,000 and orders at 10 tickets guarantees total order paise never exceeds ₹10,00,000 (100,000,000 paise), staying safely below the 32-bit limit with zero possibility of integer overflow. |
+| 51 | Parameterized `SELECT ... FOR UPDATE` row lock on `Event` inside Prisma transaction | High-concurrency ticket checkouts (e.g. 20 simultaneous requests for 5 spots) require strict serialization. Using a raw parameterized query (`tx.$queryRaw\`SELECT id FROM events WHERE id = ${eventId} FOR UPDATE\``) locks the event row, serializes concurrent checkouts, guarantees atomic capacity checks, and completely prevents overselling. |
+| 52 | Token security: DB stores only SHA-256 hash; token deterministically derived via HMAC-SHA256 from `idempotencyKey` | Plaintext order access tokens are never persisted in the database. Deriving the 43-character URL-safe token via HMAC-SHA256 from the client's `idempotencyKey` using the server secret allows retries/double-clicks with the same key to return the exact existing order link without needing plaintext DB storage. |
+| 53 | Unified shared event capacity math (`computeEventOccupancy`) | Events share finite physical/venue capacity. Headcount from confirmed/registered guests (Phase 4A) is unified with completed ticket orders (Phase 6A). Both `/join` registrations and ticket purchases now enforce this combined total against `Event.maxCapacity`. |
+| 54 | In-memory sliding-window rate limiting & silent honeypot defense | Public event page `/e/[publicSlug]` is capped at 60 views/min/IP and checkout is capped at 10 requests/min/IP. The checkout form includes a hidden `honeypot` trap; bots filling this trap receive a 200 OK simulated response without DB writes or ticket issuance. |
+| 55 | Strict buyer personal data privacy | Attendee names, emails, and phone numbers are classified as PII. They are never written to `AuditLog.metadata` or console logs (outside of the simulated email dispatch log). Only ticket quantities and IDs are logged. |
+
+
 
 
 

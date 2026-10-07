@@ -56,5 +56,15 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] Document expiration dates and contract renewal reminders
 - [ ] Digital document e-signing integration
 - [ ] Bulk ZIP download for all event documents
+- [ ] Link tickets to the guest list to avoid double counting
+- [ ] Order cancellation and attendee refund workflows
+- [ ] Ticket transfer to another attendee (reassign holder name/email)
+- [ ] Discount codes and promotional vouchers (flat or percentage off)
+- [ ] Ticket waitlist when sold out with automated notification when spots free up
+- [ ] Ticket sale milestones on master calendar (early bird end, sales closing)
+- [ ] Public explore events index directory with filters and search
+- [ ] Direct event banner uploads to cloud storage (replacing URL stubs)
+- [ ] Temporary stock reservation locks for PENDING online payment orders (Phase 6B Razorpay)
+
 
 

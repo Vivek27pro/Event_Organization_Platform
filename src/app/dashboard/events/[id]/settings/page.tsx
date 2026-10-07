@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EventActionButtons } from "@/components/events/event-action-buttons";
 import { RsvpSettingsCard } from "@/components/events/rsvp-settings-card";
+import { PublicPageSettingsCard } from "@/components/events/public-page-settings-card";
 import {
   Settings,
   Edit3,
@@ -127,6 +128,15 @@ export default async function EventSettingsPage({ params }: EventSettingsPagePro
           )}
         </CardContent>
       </Card>
+
+      {/* Public Event Page & Contact Info */}
+      <PublicPageSettingsCard
+        eventId={event.id}
+        isOwnerOrManager={isOwner || role === "MANAGER"}
+        publicSlug={event.publicSlug}
+        initialContactEmail={event.contactEmail}
+        eventStatus={event.status}
+      />
 
       {/* Public RSVP & Registration Settings */}
       <RsvpSettingsCard

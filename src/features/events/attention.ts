@@ -1,3 +1,5 @@
+import { computeEventOccupancy } from "@/features/tickets/validation";
+
 export interface EventAttentionInput {
   id: string;
   status: "DRAFT" | "PUBLISHED" | "COMPLETED" | "CANCELLED" | string;
@@ -8,6 +10,7 @@ export interface EventAttentionInput {
   description?: string | null;
   maxCapacity?: number | null;
   totalBudgetPaise?: number | null;
+  paymentType?: "FREE" | "PAID" | string;
 }
 
 export interface TaskAttentionInput {
@@ -67,6 +70,17 @@ export interface DocumentAttentionInput {
   sizeBytes: number;
 }
 
+export interface TicketTypeAttentionInput {
+  id: string;
+  name: string;
+  pricePaise: number;
+  quantityTotal: number;
+  soldCount?: number;
+  isActive: boolean;
+  saleStartsAt?: Date | string | null;
+  saleEndsAt?: Date | string | null;
+}
+
 export interface AttentionContextParams {
   event: EventAttentionInput;
   tasks?: TaskAttentionInput[];
@@ -77,6 +91,8 @@ export interface AttentionContextParams {
   expenses?: ExpenseAttentionInput[];
   forms?: FormAttentionInput[];
   documents?: DocumentAttentionInput[];
+  ticketTypes?: TicketTypeAttentionInput[];
+  ticketsCompletedCount?: number;
   now?: Date;
 }
 
@@ -242,6 +258,8 @@ export function getEventAttentionItems(
   let expenses: ExpenseAttentionInput[] | undefined = undefined;
   let forms: FormAttentionInput[] | undefined = undefined;
   let documents: DocumentAttentionInput[] | undefined = undefined;
+  let ticketTypes: TicketTypeAttentionInput[] | undefined = undefined;
+  let ticketsCompletedCount: number | undefined = undefined;
   let now: Date = new Date();
 
   if ("event" in eventOrParams && eventOrParams.event) {
@@ -255,6 +273,8 @@ export function getEventAttentionItems(
     expenses = p.expenses;
     forms = p.forms;
     documents = p.documents;
+    ticketTypes = p.ticketTypes;
+    ticketsCompletedCount = p.ticketsCompletedCount;
     if (p.now) now = p.now;
   } else {
     event = eventOrParams as EventAttentionInput;
@@ -429,28 +449,34 @@ export function getEventAttentionItems(
   }
 
   // Rule 10: Headcount is at or over 90% of capacity (info) or over 100% (warning)
-  if (guests !== undefined && event.maxCapacity && event.maxCapacity > 0) {
-    const activeHeadcount = guests.reduce((sum, g) => {
+  // Phase 6A: Shared occupancy across guest RSVPs and completed ticket sales
+  if ((guests !== undefined || ticketsCompletedCount !== undefined) && event.maxCapacity && event.maxCapacity > 0) {
+    const activeGuestHeadcount = (guests || []).reduce((sum, g) => {
       if (g.status === "CONFIRMED" || g.status === "REGISTERED" || g.status === "ATTENDED") {
         return sum + (g.partySize && g.partySize > 0 ? g.partySize : 1);
       }
       return sum;
     }, 0);
 
-    if (activeHeadcount > event.maxCapacity) {
+    const totalOccupancy = computeEventOccupancy(
+      activeGuestHeadcount,
+      ticketsCompletedCount || 0
+    );
+
+    if (totalOccupancy > event.maxCapacity) {
       items.push({
         id: "capacity_exceeded",
         title: "Capacity Exceeded",
-        message: `Total headcount (${activeHeadcount}) exceeds maximum event capacity of ${event.maxCapacity}.`,
+        message: `Total occupancy (${totalOccupancy}) exceeds maximum event capacity of ${event.maxCapacity}.`,
         severity: "warning",
         href: `/dashboard/events/${event.id}/guests`,
         linkText: "Manage Capacity",
       });
-    } else if (activeHeadcount >= event.maxCapacity * 0.9) {
+    } else if (totalOccupancy >= event.maxCapacity * 0.9) {
       items.push({
         id: "capacity_near_limit",
         title: "Capacity Near Limit",
-        message: `Event is at ${Math.round((activeHeadcount / event.maxCapacity) * 100)}% capacity (${activeHeadcount} of ${event.maxCapacity} spots confirmed).`,
+        message: `Event is at ${Math.round((totalOccupancy / event.maxCapacity) * 100)}% capacity (${totalOccupancy} of ${event.maxCapacity} spots confirmed).`,
         severity: "info",
         href: `/dashboard/events/${event.id}/guests`,
         linkText: "View Guests",
@@ -677,6 +703,89 @@ export function getEventAttentionItems(
         severity: "info",
         href: `/dashboard/events/${event.id}/documents`,
         linkText: "Manage Documents",
+      });
+    }
+  }
+
+  // Rule 21: PAID event with no active ticket type (warning)
+  if (
+    event.status === "PUBLISHED" &&
+    event.paymentType === "PAID" &&
+    ticketTypes !== undefined &&
+    ticketTypes.filter((t) => t.isActive).length === 0
+  ) {
+    items.push({
+      id: "paid_event_no_active_tickets",
+      title: "Paid Event Without Tickets",
+      message: "This event is configured as a Paid event, but has no active ticket types set up.",
+      severity: "warning",
+      href: `/dashboard/events/${event.id}/tickets`,
+      linkText: "Configure Tickets",
+    });
+  }
+
+  // Rule 22: total active ticket quantity is more than maxCapacity (warning)
+  if (
+    event.maxCapacity &&
+    event.maxCapacity > 0 &&
+    ticketTypes !== undefined &&
+    ticketTypes.length > 0
+  ) {
+    const totalActiveTicketQuantity = ticketTypes
+      .filter((t) => t.isActive)
+      .reduce((sum, t) => sum + (t.quantityTotal || 0), 0);
+
+    if (totalActiveTicketQuantity > event.maxCapacity) {
+      items.push({
+        id: "ticket_quantity_exceeds_capacity",
+        title: "Ticket Quantity Exceeds Event Capacity",
+        message: `Total quantity of active ticket types (${totalActiveTicketQuantity}) exceeds maximum event capacity of ${event.maxCapacity}.`,
+        severity: "warning",
+        href: `/dashboard/events/${event.id}/tickets`,
+        linkText: "Manage Tickets",
+      });
+    }
+  }
+
+  // Rule 23: a ticket type just sold out (info)
+  if (ticketTypes !== undefined && ticketTypes.length > 0) {
+    const soldOutTypes = ticketTypes.filter(
+      (t) => t.isActive && t.soldCount !== undefined && t.soldCount >= t.quantityTotal
+    );
+    for (const t of soldOutTypes) {
+      items.push({
+        id: `ticket_type_sold_out_${t.id}`,
+        title: "Ticket Type Sold Out",
+        message: `Ticket type "${t.name}" has sold out (${t.soldCount} of ${t.quantityTotal} sold).`,
+        severity: "info",
+        href: `/dashboard/events/${event.id}/tickets`,
+        linkText: "View Tickets",
+      });
+    }
+  }
+
+  // Rule 24: PUBLISHED event with sales window already ended but the event has not started (info)
+  if (
+    event.status === "PUBLISHED" &&
+    event.startsAt &&
+    new Date(event.startsAt).getTime() > now.getTime() &&
+    ticketTypes !== undefined &&
+    ticketTypes.length > 0
+  ) {
+    const activeTypes = ticketTypes.filter((t) => t.isActive);
+    if (
+      activeTypes.length > 0 &&
+      activeTypes.every(
+        (t) => t.saleEndsAt && new Date(t.saleEndsAt).getTime() < now.getTime()
+      )
+    ) {
+      items.push({
+        id: "ticket_sales_ended_before_event",
+        title: "Ticket Sales Ended Before Event",
+        message: "All ticket sales windows have closed, but the event has not started yet.",
+        severity: "info",
+        href: `/dashboard/events/${event.id}/tickets`,
+        linkText: "Extend Sales",
       });
     }
   }

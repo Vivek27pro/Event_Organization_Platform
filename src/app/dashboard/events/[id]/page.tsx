@@ -27,6 +27,8 @@ import {
   Wallet,
   FileText,
   Files,
+  Ticket,
+  Coins,
   ArrowRight,
   ShieldAlert,
   Info,
@@ -35,6 +37,7 @@ import {
   Video,
   CalendarDays,
 } from "lucide-react";
+import { computeEventOccupancy } from "@/features/tickets/validation";
 
 interface OverviewPageProps {
   params: Promise<{ id: string }>;
@@ -112,6 +115,22 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
           category: true,
         },
       },
+      ticketTypes: {
+        select: {
+          id: true,
+          name: true,
+          pricePaise: true,
+          quantityTotal: true,
+          isActive: true,
+          saleStartsAt: true,
+          saleEndsAt: true,
+          _count: {
+            select: {
+              tickets: { where: { status: { not: "CANCELLED" } } },
+            },
+          },
+        },
+      },
       members: {
         include: {
           user: {
@@ -153,8 +172,25 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
   const totalSizeBytes = event.documents?.reduce((acc, d) => acc + d.sizeBytes, 0) || 0;
   const totalSizeMB = (totalSizeBytes / (1024 * 1024)).toFixed(1);
 
+  const canSeeTickets = can(sessionUser, "ticket:read", event);
+  const totalTicketsSold = event.ticketTypes.reduce(
+    (sum, t) => sum + t._count.tickets,
+    0
+  );
+  const totalTicketsAvailable = event.ticketTypes
+    .filter((t) => t.isActive)
+    .reduce((sum, t) => sum + t.quantityTotal, 0);
+
+  const sharedOccupancy = computeEventOccupancy(
+    guestStats.activeHeadcount,
+    totalTicketsSold
+  );
+
   const attentionItems = getEventAttentionItems({
-    event,
+    event: {
+      ...event,
+      paymentType: event.paymentType,
+    },
     tasks: event.tasks,
     scheduleItems: event.scheduleItems,
     guests: event.guests,
@@ -168,6 +204,17 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
       responseCount: f._count.responses,
     })),
     documents: event.documents,
+    ticketTypes: event.ticketTypes.map((t) => ({
+      id: t.id,
+      name: t.name,
+      pricePaise: t.pricePaise,
+      quantityTotal: t.quantityTotal,
+      soldCount: t._count.tickets,
+      isActive: t.isActive,
+      saleStartsAt: t.saleStartsAt,
+      saleEndsAt: t.saleEndsAt,
+    })),
+    ticketsCompletedCount: totalTicketsSold,
     now,
   });
 
@@ -407,10 +454,10 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
           </CardHeader>
           <CardContent className="space-y-1">
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {guestStats.activeHeadcount} of {event.maxCapacity ? event.maxCapacity : "no limit"}
+              {sharedOccupancy} of {event.maxCapacity ? event.maxCapacity : "no limit"}
             </div>
             <p className="text-xs text-muted-foreground">
-              {guestStats.invitedCount} invited · {guestStats.declinedCount} declined
+              {guestStats.activeHeadcount} guests · {totalTicketsSold} tickets
             </p>
           </CardContent>
         </Card>
@@ -572,6 +619,69 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
                   </p>
                 </>
               )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Metric 6: Tickets Card */}
+        {canSeeTickets && (
+          <Card className="border-border/80 bg-card/60 backdrop-blur-xs">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <Ticket className="h-4 w-4 text-primary" />
+                  <span>Tickets</span>
+                </CardTitle>
+                <Link
+                  href={`/dashboard/events/${event.id}/tickets`}
+                  className="text-xs text-primary hover:underline font-medium"
+                >
+                  View all →
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-1">
+              {event.ticketTypes.length === 0 ? (
+                <div className="space-y-1">
+                  <div className="text-lg font-semibold text-muted-foreground">
+                    Not set up yet
+                  </div>
+                  <p className="text-xs text-muted-foreground/80">
+                    Create ticket tiers in Tickets tab.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold tracking-tight text-foreground">
+                    {totalTicketsSold} sold of {totalTicketsAvailable} available
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {event.ticketTypes.filter((t) => t.isActive).length} active tiers · {event.paymentType === "FREE" ? "Free" : "Paid"}
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Metric 7: Revenue Card (Placeholder until Phase 6B) */}
+        {canSeeTickets && (
+          <Card className="border-border/80 bg-card/60 backdrop-blur-xs">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <Coins className="h-4 w-4 text-primary" />
+                  <span>Ticket Revenue</span>
+                </CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-1">
+              <div className="text-lg font-semibold text-muted-foreground">
+                Not set up yet
+              </div>
+              <p className="text-xs text-muted-foreground/80">
+                Online payment integration arrives in Phase 6B.
+              </p>
             </CardContent>
           </Card>
         )}

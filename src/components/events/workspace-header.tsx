@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Calendar,
   MapPin,
@@ -7,6 +8,7 @@ import {
   ArrowLeft,
   Shield,
   Tag,
+  ExternalLink,
 } from "lucide-react";
 import { EventStatus, EventMode, EventRole } from "@prisma/client";
 
@@ -22,6 +24,7 @@ interface WorkspaceHeaderProps {
     venueName?: string | null;
     address?: string | null;
     meetingUrl?: string | null;
+    publicSlug?: string | null;
   };
   userRole?: EventRole | null;
 }
@@ -111,6 +114,17 @@ export function WorkspaceHeader({ event, userRole }: WorkspaceHeaderProps) {
             ) : null}
           </div>
         </div>
+
+        {event.status === "PUBLISHED" && event.publicSlug && (
+          <div className="flex items-center gap-2">
+            <Button asChild variant="outline" size="sm" className="gap-1.5 shadow-xs">
+              <Link href={`/e/${event.publicSlug}`} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="h-4 w-4 text-primary" />
+                <span>View public page</span>
+              </Link>
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

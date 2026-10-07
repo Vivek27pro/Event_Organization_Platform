@@ -55,3 +55,26 @@ export async function sendGuestInvitationEmail(
   console.log(`===========================================================\n`);
 }
 
+/**
+ * Sends/prints an order confirmation email link to console.
+ * NOTE: Per Phase 6A privacy rules, this simulation is the only place
+ * the buyer's email may appear in the server console.
+ */
+export async function sendOrderConfirmationEmail(params: {
+  buyerEmail: string;
+  buyerName: string;
+  eventName: string;
+  rawToken: string;
+  ticketCount: number;
+}): Promise<void> {
+  const confirmationUrl = `${getAppBaseUrl()}/orders/${params.rawToken}`;
+
+  console.log(`\n============== [EMAIL: ORDER CONFIRMATION] ==============`);
+  console.log(`To:           ${params.buyerEmail}`);
+  console.log(`Name:         ${params.buyerName}`);
+  console.log(`Event:        ${params.eventName}`);
+  console.log(`Tickets:      ${params.ticketCount}`);
+  console.log(`Order Link:   ${confirmationUrl}`);
+  console.log(`===========================================================\n`);
+}
+

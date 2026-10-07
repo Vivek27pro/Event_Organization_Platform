@@ -79,11 +79,14 @@ npm run dev
 - Open [http://localhost:3000/dashboard/events/[id]/budget](http://localhost:3000/dashboard/events/[id]/budget) — Event Budget tab (total budget, category allocations, spent/committed/remaining, expenses log).
 - Open [http://localhost:3000/dashboard/events/[id]/forms](http://localhost:3000/dashboard/events/[id]/forms) — Event Forms tab (custom registration & feedback forms, public links, response inspector).
 - Open [http://localhost:3000/dashboard/events/[id]/documents](http://localhost:3000/dashboard/events/[id]/documents) — Event Documents tab (secure uploads, vendor contract linkage, quota tracker).
-- Open [http://localhost:3000/dashboard/events/[id]/settings](http://localhost:3000/dashboard/events/[id]/settings) — Event Settings & Lifecycle tab (including General RSVP link toggle & regeneration).
+- Open [http://localhost:3000/dashboard/events/[id]/tickets](http://localhost:3000/dashboard/events/[id]/tickets) — Event Tickets tab (ticket tiers, price & quantity limits, orders list).
+- Open [http://localhost:3000/dashboard/events/[id]/settings](http://localhost:3000/dashboard/events/[id]/settings) — Event Settings & Lifecycle tab (including Public Event Page slug, contact email, and RSVP link toggles).
 - Open [http://localhost:3000/dashboard/calendar](http://localhost:3000/dashboard/calendar) — Master Calendar (Month Grid & List views, includes vendor payment due milestones).
+- Open [http://localhost:3000/e/[publicSlug]](http://localhost:3000/e/[publicSlug]) — Public Event Page (clean attendee-facing event overview, schedule, and free ticket checkout).
+- Open [http://localhost:3000/orders/[token]](http://localhost:3000/orders/[token]) — Attendee Order Confirmation page (ticket overview, secret online meeting URL for attendees).
 - Open [http://localhost:3000/rsvp/[token]](http://localhost:3000/rsvp/[token]) — Public Personal RSVP page (confirm/decline with party size).
 - Open [http://localhost:3000/join/[token]](http://localhost:3000/join/[token]) — Public General Registration page (capacity-checked, updates existing emails).
-- Open [http://localhost:3000/forms/[publicId]](http://localhost:3000/forms/[publicId]) — Public custom Form response page (validation, field types, anti-spam honeypot).
+- Open [http://localhost:3000/f/[publicId]](http://localhost:3000/f/[publicId]) — Public custom Form response page (validation, field types, anti-spam honeypot).
 - Open [http://localhost:3000/profile](http://localhost:3000/profile) — view and edit profile name / change password.
 - Open [http://localhost:3000/api/health](http://localhost:3000/api/health) — returns `{"status":"ok"}` confirming database connectivity.
 
@@ -136,6 +139,11 @@ npx tsx scripts/test-phase5a.ts
 Verify Phase 5B (Magic-byte Validation, Traversal Defense, Size/Count Quotas, FINANCE Category Access, Draft Cleanup, Vendor Cascade, Orphan Audit, Attention Rules 19-20):
 ```bash
 npx tsx scripts/test-phase5b.ts
+```
+
+Verify Phase 6A (Ticket Creation, ₹1L Cap, 20-Order Concurrency Test, Shared Capacity Concurrency Test, Public Page, Free Checkout, Idempotency, Attention Rules 21-24):
+```bash
+npx tsx scripts/test-phase6a.ts
 ```
 
 ### 7. Storage Consistency Audit (Non-destructive)
