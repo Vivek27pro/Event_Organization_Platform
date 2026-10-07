@@ -23,9 +23,9 @@ import {
   AlertTriangle,
   IndianRupee,
   Users,
-  Ticket,
   Store,
   Wallet,
+  FileText,
   ArrowRight,
   ShieldAlert,
   Info,
@@ -92,6 +92,17 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
           spentOn: true,
         },
       },
+      forms: {
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          maxResponses: true,
+          _count: {
+            select: { responses: true },
+          },
+        },
+      },
       members: {
         include: {
           user: {
@@ -120,6 +131,14 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
     (v) => v.status === "CONFIRMED" || v.status === "COMPLETED"
   ).length;
 
+  const totalFormResponses = event.forms.reduce(
+    (sum, f) => sum + f._count.responses,
+    0
+  );
+  const publishedFormsCount = event.forms.filter(
+    (f) => f.status === "PUBLISHED"
+  ).length;
+
   const attentionItems = getEventAttentionItems({
     event,
     tasks: event.tasks,
@@ -128,6 +147,12 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
     vendors: event.vendors,
     budgetPlans: event.budgetPlans,
     expenses: event.expenses,
+    forms: event.forms.map((f) => ({
+      id: f.id,
+      status: f.status,
+      maxResponses: f.maxResponses,
+      responseCount: f._count.responses,
+    })),
     now,
   });
 
@@ -456,26 +481,42 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
           </CardContent>
         </Card>
 
-        {/* Metric 4: Ticket Revenue (Phase 6) */}
-        <Card className="border-border/70 bg-card/40 border-dashed">
+        {/* Metric 4: Custom Forms Card */}
+        <Card className="border-border/80 bg-card/60 backdrop-blur-xs">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Ticket className="h-4 w-4 text-muted-foreground" />
-                <span>Ticket Revenue</span>
+                <FileText className="h-4 w-4 text-primary" />
+                <span>Custom Forms</span>
               </CardTitle>
-              <Badge variant="outline" className="text-[10px] text-muted-foreground font-normal">
-                Phase 6
-              </Badge>
+              <Link
+                href={`/dashboard/events/${event.id}/forms`}
+                className="text-xs text-primary hover:underline font-medium"
+              >
+                View all →
+              </Link>
             </div>
           </CardHeader>
           <CardContent className="space-y-1">
-            <div className="text-lg font-semibold text-muted-foreground">
-              Not set up yet
-            </div>
-            <p className="text-xs text-muted-foreground/80">
-              Admission mode: {event.paymentType === "FREE" ? "Free admission" : "Paid ticketing"}
-            </p>
+            {event.forms.length === 0 ? (
+              <div className="space-y-1">
+                <div className="text-lg font-semibold text-muted-foreground">
+                  Not set up yet
+                </div>
+                <p className="text-xs text-muted-foreground/80">
+                  Build registration or inquiry forms.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold tracking-tight text-foreground">
+                  {event.forms.length} {event.forms.length === 1 ? "form" : "forms"}, {totalFormResponses} {totalFormResponses === 1 ? "response" : "responses"}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {publishedFormsCount} published · {event.forms.filter((f) => f.status === "CLOSED").length} closed
+                </p>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>

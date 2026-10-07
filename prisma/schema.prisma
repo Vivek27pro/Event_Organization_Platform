@@ -115,6 +115,25 @@ enum BudgetCategory {
   OTHER
 }
 
+enum FormStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum FormFieldType {
+  TEXT
+  LONG_TEXT
+  NUMBER
+  EMAIL
+  PHONE
+  DROPDOWN
+  CHECKBOX
+  RADIO
+  DATE
+  FILE_UPLOAD
+}
+
 model User {
   id              String       @id @default(cuid())
   name            String?
@@ -137,6 +156,7 @@ model User {
   createdGuests        Guest[]              @relation("CreatedGuests")
   createdVendors       Vendor[]             @relation("CreatedVendors")
   createdExpenses      Expense[]            @relation("CreatedExpenses")
+  createdForms         Form[]               @relation("CreatedForms")
   auditLogs            AuditLog[]
 
   @@map("users")
@@ -223,6 +243,7 @@ model Event {
   vendors       Vendor[]
   budgetPlans   BudgetPlan[]
   expenses      Expense[]
+  forms         Form[]
 
   @@index([ownerId])
   @@index([categoryId])
@@ -399,5 +420,61 @@ model Expense {
   @@index([eventId, category])
   @@index([createdById])
   @@map("expenses")
+}
+
+model Form {
+  id                  String     @id @default(cuid())
+  eventId             String     @map("event_id")
+  title               String     @db.VarChar(120)
+  description         String?    @db.Text
+  status              FormStatus @default(DRAFT)
+  publicId            String     @unique @map("public_id")
+  confirmationMessage String?    @map("confirmation_message") @db.Text
+  closesAt            DateTime?  @map("closes_at")
+  maxResponses        Int?       @map("max_responses")
+  createdById         String?    @map("created_by_id")
+  createdAt           DateTime   @default(now()) @map("created_at")
+  updatedAt           DateTime   @updatedAt @map("updated_at")
+
+  event     Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdBy User?          @relation("CreatedForms", fields: [createdById], references: [id], onDelete: SetNull)
+  fields    FormField[]
+  responses FormResponse[]
+
+  @@index([eventId])
+  @@index([publicId])
+  @@index([createdById])
+  @@map("forms")
+}
+
+model FormField {
+  id          String        @id @default(cuid())
+  formId      String        @map("form_id")
+  label       String        @db.VarChar(120)
+  type        FormFieldType
+  required    Boolean       @default(false)
+  helpText    String?       @map("help_text") @db.VarChar(300)
+  placeholder String?       @db.VarChar(200)
+  options     Json?         // string[]
+  sortOrder   Int           @default(0) @map("sort_order")
+
+  form Form @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@index([formId])
+  @@map("form_fields")
+}
+
+model FormResponse {
+  id             String   @id @default(cuid())
+  formId         String   @map("form_id")
+  answers        Json     // Record<string, any>
+  fieldsSnapshot Json     @map("fields_snapshot") // Array of { id, label, type }
+  submittedAt    DateTime @default(now()) @map("submitted_at")
+
+  form Form @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@index([formId])
+  @@index([submittedAt])
+  @@map("form_responses")
 }
 

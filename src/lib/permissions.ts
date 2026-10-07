@@ -37,6 +37,14 @@ export type Action =
   | "expense:create"
   | "expense:update"
   | "expense:delete"
+  | "form:create"
+  | "form:read"
+  | "form:update"
+  | "form:delete"
+  | "form:publish"
+  | "form:close"
+  | "form:response_read"
+  | "form:response_delete"
   | (string & {});
 
 export interface UserPermissionContext {
@@ -205,6 +213,29 @@ export function can(
         eventRole === "MANAGER" ||
         eventRole === "FINANCE"
       );
+    }
+
+    // Form and Response management:
+    // OWNER and MANAGER: build, publish, close, delete forms, read and delete responses
+    // GUEST_MANAGER: read forms and responses only
+    // Other members (FINANCE, VOLUNTEER) and non-members: no access
+    if (action === "form:read" || action === "form:response_read") {
+      return (
+        eventRole === "OWNER" ||
+        eventRole === "MANAGER" ||
+        eventRole === "GUEST_MANAGER"
+      );
+    }
+
+    if (
+      action === "form:create" ||
+      action === "form:update" ||
+      action === "form:delete" ||
+      action === "form:publish" ||
+      action === "form:close" ||
+      action === "form:response_delete"
+    ) {
+      return eventRole === "OWNER" || eventRole === "MANAGER";
     }
 
     // Quick task status change:

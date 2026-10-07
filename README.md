@@ -121,6 +121,11 @@ Verify Phase 4B (Paise/INR Money Math, Vendor Payment Status, Budget Spent/Commi
 npx tsx scripts/test-phase4b.ts
 ```
 
+Verify Phase 5A (Field Type Validation & Limits, Snapshot Preservation, Rate Limiting, Honeypot Anti-Spam, Role Permissions, Attention Rules 17-18):
+```bash
+npx tsx scripts/test-phase5a.ts
+```
+
 ### 7. (Optional) Prisma Studio
 
 ```bash

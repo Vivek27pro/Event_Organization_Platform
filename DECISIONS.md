@@ -67,4 +67,14 @@ Decisions made when the brief was ambiguous or required engineering choices. Eac
 | 36 | Strict vendor privacy in AuditLog and logs | Vendor names, phones, emails, and contact persons are sensitive data. AuditLog records for `VENDOR_DELETED`, `EXPENSE_DELETED`, `VENDOR_PAID_CHANGED`, and `EVENT_BUDGET_CHANGED` log only IDs, previous/new numeric amounts, and category types. Contact details are never written to audit logs or console logs. |
 | 37 | Role-based financial isolation (`OWNER`, `MANAGER`, `FINANCE`) | Only `OWNER`, `MANAGER`, and `FINANCE` roles are granted permissions for vendor management (`vendor:*`), budget plans (`budget:*`), and expenses (`expense:*`). Other members (`GUEST_MANAGER`, `VOLUNTEER`) and non-members are blocked from accessing vendor contact details, contract costs, or budget figures. |
 
+## Phase 5A — Custom Forms
+| # | Decision | Reason |
+|---|----------|--------|
+| 38 | Public ID stored in plain text as a public URL identifier, not a secret credential | The `publicId` is designed for public sharing and distribution across social media, emails, and flyers. Storing it as plaintext in Postgres allows organizers to inspect, retrieve, and copy the link at any time without token regeneration. Security is guaranteed by high-entropy cryptographic generation (22+ URL-safe alphanumeric characters, ~132 bits of entropy) preventing enumeration. |
+| 39 | In-memory IP rate limiting on public form submissions | Protects public `/f/[publicId]` endpoints from robotic floods, submission stuffing, and denial-of-service attempts by enforcing a sliding window cap (10 submissions per minute per IP address). For multi-instance production environments, this can transition to Redis. |
+| 40 | Silent honeypot anti-spam defense (`_hp_trap`) | Automated bots typically populate all hidden inputs. When the honeypot field is filled, the server action responds with a 200 OK and thank-you confirmation message without writing to the database, effectively nullifying bot traffic without notifying adversaries. |
+| 41 | Snapshot preservation for form responses | Form fields evolve over time as organizers adjust options or remove questions. Storing `fieldsSnapshot` (an array of `{id, label, type}`) alongside the submission in `FormResponse` guarantees that historical answers remain fully intelligible and correctly labeled in the response viewer even if fields are later modified or deleted. |
+| 42 | Strict PII protection for form answers | Custom form responses frequently contain sensitive personal data (full names, phone numbers, diet, health notes). Form answers are strictly excluded from console logs and `AuditLog.metadata`. Audit logs record only operational milestones (`FORM_PUBLISHED`, `FORM_CLOSED`, `FORM_DELETED` with aggregate count, `FORM_RESPONSE_DELETED`). |
+
+
 

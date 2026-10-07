@@ -8,16 +8,17 @@
 - **Phase 3B — Calendar & Event Schedule**: Cross-event Master Calendar page (`/dashboard/calendar`) with Month Grid & List views, Event Agenda/Schedule module inside event workspace (`/dashboard/events/[id]/schedule`), day grouping, schedule validation with event bounds warning, Attention Rule 7 for schedule items, Schedule card in Overview, and role-based permissions.
 - **Phase 4A — Guests & RSVP**: Guest list management, CSV import with formula sanitization, console simulated invitations, public `/rsvp/[token]` and `/join/[token]` links, capacity checks, attention rules (8, 9, 10), Control Center registration metrics, and role-based guest permissions.
 - **Phase 4B — Vendors & Budget Tracking**: Vendor directory with pipeline status tracking, service categories, dynamic payment status calculation, INR paise money storage capped at ₹1 crore, budget plans & out-of-pocket expenses, pure computation of spent/committed/remaining, Control Center financial cards, attention rules (11-16), Master Calendar vendor payment due items, and strict role gates (OWNER, MANAGER, FINANCE).
+- **Phase 5A — Custom Forms**: Custom form builder with 10 field types, 3 built-in templates, live preview, URL-safe cryptographically secure public ID, public submission page (`/f/[publicId]`) with rate limiting and silent honeypot anti-abuse, response viewer with submitted time and fields snapshot preservation, Control Center metrics card, attention rules (17 & 18), and strict PII protection in audit logs.
 
 ## Current Phase
-- **Phase 5A — Forms**: Custom registration and survey forms, public `/f/[publicId]` link, form responses dashboard.
+- **Phase 5B — Documents & Attachments**: (Awaiting approval)
 
 ## Roadmap Note
-- **Phase 4A**: Guests & RSVP (done)
-- **Phase 4B**: Vendors & Budget Tracking (done)
-- **Phase 5A**: Forms (current)
-- **Phase 5B**: Documents (contract & quote attachments, file management)
-- **Phase 6**: Tickets (attendee ticket tiers, pricing, and checkout; note: paying vendors through the platform is in BACKLOG)
+- **Phase 4A**: Guests & RSVP
+- **Phase 4B**: Vendors & Budget Tracking
+- **Phase 5A**: Custom Forms
+- **Phase 5B**: Documents & Attachments
+- **Phase 6**: Attendee Tickets & Registration Payments (Note: paying vendors through the platform is in BACKLOG; Phase 6 handles attendee tickets only)
 - **Phase 7**: Public Event Pages & Attendee Experience
 - **Phase 8**: AI Co-Pilot & Automation
 

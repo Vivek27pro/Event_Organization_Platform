@@ -43,5 +43,11 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] Receipt image and invoice uploads attached to out-of-pocket expenses
 - [ ] CSV / Excel export for vendor roster and itemized budget breakdown
 - [ ] Multi-currency support with dynamic INR exchange conversion
+- [ ] File upload fields in custom forms (Phase 5B)
+- [ ] CSV export of form responses
+- [ ] Conditional form fields (show field if previous question matches condition)
+- [ ] Drag-and-drop field reordering in form builder
+- [ ] Linking form responses directly to the event guest list
+- [ ] CAPTCHA / Cloudflare Turnstile anti-bot integration for public forms
 
 

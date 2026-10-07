@@ -54,6 +54,13 @@ export interface ExpenseAttentionInput {
   amountPaise: number;
 }
 
+export interface FormAttentionInput {
+  id: string;
+  status: "DRAFT" | "PUBLISHED" | "CLOSED" | string;
+  maxResponses?: number | null;
+  responseCount?: number;
+}
+
 export interface AttentionContextParams {
   event: EventAttentionInput;
   tasks?: TaskAttentionInput[];
@@ -62,6 +69,7 @@ export interface AttentionContextParams {
   vendors?: VendorAttentionInput[];
   budgetPlans?: BudgetPlanAttentionInput[];
   expenses?: ExpenseAttentionInput[];
+  forms?: FormAttentionInput[];
   now?: Date;
 }
 
@@ -225,6 +233,7 @@ export function getEventAttentionItems(
   let vendors: VendorAttentionInput[] | undefined = undefined;
   let budgetPlans: BudgetPlanAttentionInput[] | undefined = undefined;
   let expenses: ExpenseAttentionInput[] | undefined = undefined;
+  let forms: FormAttentionInput[] | undefined = undefined;
   let now: Date = new Date();
 
   if ("event" in eventOrParams && eventOrParams.event) {
@@ -236,6 +245,7 @@ export function getEventAttentionItems(
     vendors = p.vendors;
     budgetPlans = p.budgetPlans;
     expenses = p.expenses;
+    forms = p.forms;
     if (p.now) now = p.now;
   } else {
     event = eventOrParams as EventAttentionInput;
@@ -573,6 +583,50 @@ export function getEventAttentionItems(
         href: `/dashboard/events/${event.id}/budget`,
         linkText: "Set Budget",
       });
+    }
+  }
+
+  // Rule 17: PUBLISHED event starting in under 30 days with no PUBLISHED form (info)
+  if (
+    event.status === "PUBLISHED" &&
+    event.startsAt &&
+    forms !== undefined
+  ) {
+    const startTime = new Date(event.startsAt).getTime();
+    const diff = startTime - now.getTime();
+    if (diff > 0 && diff < THIRTY_DAYS_MS) {
+      const hasPublishedForm = forms.some((f) => f.status === "PUBLISHED");
+      if (!hasPublishedForm) {
+        items.push({
+          id: "no_published_form",
+          title: "No Published Forms",
+          message: "This event starts in under 30 days but has no published registration or inquiry forms.",
+          severity: "info",
+          href: `/dashboard/events/${event.id}/forms`,
+          linkText: "Create Form",
+        });
+      }
+    }
+  }
+
+  // Rule 18: a PUBLISHED form that has reached maxResponses (info)
+  if (forms !== undefined && forms.length > 0) {
+    for (const f of forms) {
+      if (
+        f.status === "PUBLISHED" &&
+        f.maxResponses !== null &&
+        f.maxResponses !== undefined &&
+        (f.responseCount ?? 0) >= f.maxResponses
+      ) {
+        items.push({
+          id: `form_max_responses_${f.id}`,
+          title: "Form Response Limit Reached",
+          message: "A published form has reached its maximum response capacity and is no longer accepting submissions.",
+          severity: "info",
+          href: `/dashboard/events/${event.id}/forms`,
+          linkText: "View Forms",
+        });
+      }
     }
   }
 
