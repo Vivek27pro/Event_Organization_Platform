@@ -6,6 +6,7 @@ export interface EventAttentionInput {
   venueName?: string | null;
   meetingUrl?: string | null;
   description?: string | null;
+  maxCapacity?: number | null;
 }
 
 export interface TaskAttentionInput {
@@ -25,6 +26,12 @@ export interface AttentionItem {
 
 export interface ScheduleAttentionInput {
   id: string;
+}
+
+export interface GuestAttentionInput {
+  id: string;
+  status: "INVITED" | "REGISTERED" | "CONFIRMED" | "DECLINED" | "ATTENDED" | "NO_SHOW" | string;
+  partySize?: number;
 }
 
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
@@ -160,23 +167,35 @@ export function getDaysRemaining(
  * 5. N overdue tasks
  * 6. tasks due within 3 days
  * 7. no schedule items added yet for events that are PUBLISHED and start in less than 30 days
+ * 8. PUBLISHED event starting in under 30 days with zero guests
+ * 9. more than 50% of invited guests have not responded and the event starts in under 14 days
+ * 10. headcount capacity warnings (>=90% info, >100% warning)
  */
 export function getEventAttentionItems(
   event: EventAttentionInput,
   tasks: TaskAttentionInput[],
   scheduleOrNow?: ScheduleAttentionInput[] | Date,
+  guestsOrMaybeNow?: GuestAttentionInput[] | Date,
   maybeNow?: Date
 ): AttentionItem[] {
   let scheduleItems: ScheduleAttentionInput[] = [];
+  let guests: GuestAttentionInput[] | undefined = undefined;
   let now: Date = new Date();
 
   if (scheduleOrNow instanceof Date) {
     now = scheduleOrNow;
   } else if (Array.isArray(scheduleOrNow)) {
     scheduleItems = scheduleOrNow;
-    if (maybeNow instanceof Date) {
-      now = maybeNow;
+    if (guestsOrMaybeNow instanceof Date) {
+      now = guestsOrMaybeNow;
+    } else if (Array.isArray(guestsOrMaybeNow)) {
+      guests = guestsOrMaybeNow;
+      if (maybeNow instanceof Date) {
+        now = maybeNow;
+      }
     }
+  } else if (guestsOrMaybeNow instanceof Date) {
+    now = guestsOrMaybeNow;
   } else if (maybeNow instanceof Date) {
     now = maybeNow;
   }
@@ -269,7 +288,7 @@ export function getEventAttentionItems(
   if (event.status === "PUBLISHED" && event.startsAt && scheduleItems.length === 0) {
     const startTime = new Date(event.startsAt).getTime();
     const diff = startTime - now.getTime();
-    if (diff < THIRTY_DAYS_MS) {
+    if (diff > 0 && diff < THIRTY_DAYS_MS) {
       items.push({
         id: "no_schedule",
         title: "No Schedule Items Added",
@@ -277,6 +296,71 @@ export function getEventAttentionItems(
         severity: "warning",
         href: `/dashboard/events/${event.id}/schedule`,
         linkText: "Add Schedule Items",
+      });
+    }
+  }
+
+  // Rule 8: PUBLISHED event starting in under 30 days with zero guests
+  if (guests !== undefined && event.status === "PUBLISHED" && event.startsAt && guests.length === 0) {
+    const startTime = new Date(event.startsAt).getTime();
+    const diff = startTime - now.getTime();
+    if (diff > 0 && diff < THIRTY_DAYS_MS) {
+      items.push({
+        id: "no_guests",
+        title: "No Guests Added",
+        message: "This event is published and starts in less than 30 days, but has no guests on the list yet.",
+        severity: "warning",
+        href: `/dashboard/events/${event.id}/guests`,
+        linkText: "Add Guests",
+      });
+    }
+  }
+
+  // Rule 9: More than 50% of invited guests have not responded and event starts in under 14 days
+  if (guests !== undefined && event.startsAt && guests.length > 0) {
+    const startTime = new Date(event.startsAt).getTime();
+    const diff = startTime - now.getTime();
+    if (diff > 0 && diff < FOURTEEN_DAYS_MS) {
+      const invitedCount = guests.filter((g) => g.status === "INVITED").length;
+      if (invitedCount / guests.length > 0.5) {
+        items.push({
+          id: "low_rsvp_rate",
+          title: "Low RSVP Response Rate",
+          message: `Over 50% of guests (${invitedCount} of ${guests.length}) have not responded yet and the event starts in less than 14 days.`,
+          severity: "warning",
+          href: `/dashboard/events/${event.id}/guests`,
+          linkText: "Send Reminders",
+        });
+      }
+    }
+  }
+
+  // Rule 10: Headcount is at or over 90% of capacity (info) or over 100% (warning)
+  if (guests !== undefined && event.maxCapacity && event.maxCapacity > 0) {
+    const activeHeadcount = guests.reduce((sum, g) => {
+      if (g.status === "CONFIRMED" || g.status === "REGISTERED" || g.status === "ATTENDED") {
+        return sum + (g.partySize && g.partySize > 0 ? g.partySize : 1);
+      }
+      return sum;
+    }, 0);
+
+    if (activeHeadcount > event.maxCapacity) {
+      items.push({
+        id: "capacity_exceeded",
+        title: "Capacity Exceeded",
+        message: `Total headcount (${activeHeadcount}) exceeds maximum event capacity of ${event.maxCapacity}.`,
+        severity: "warning",
+        href: `/dashboard/events/${event.id}/guests`,
+        linkText: "Manage Capacity",
+      });
+    } else if (activeHeadcount >= event.maxCapacity * 0.9) {
+      items.push({
+        id: "capacity_near_limit",
+        title: "Capacity Near Limit",
+        message: `Event is at ${Math.round((activeHeadcount / event.maxCapacity) * 100)}% capacity (${activeHeadcount} of ${event.maxCapacity} spots confirmed).`,
+        severity: "info",
+        href: `/dashboard/events/${event.id}/guests`,
+        linkText: "View Guests",
       });
     }
   }

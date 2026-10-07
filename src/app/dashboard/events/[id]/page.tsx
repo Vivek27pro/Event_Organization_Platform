@@ -10,6 +10,7 @@ import {
   calculateTaskStats,
   getEventAttentionItems,
 } from "@/features/events/attention";
+import { calculateGuestStats } from "@/features/guests/schemas";
 import {
   Calendar,
   Clock,
@@ -45,13 +46,20 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
 
   const { event: basicEvent } = eventData;
 
-  // Fetch full event with tasks, category, and members
+  // Fetch full event with tasks, category, scheduleItems, and guests
   const event = await prisma.event.findUnique({
     where: { id: basicEvent.id },
     include: {
       category: true,
       tasks: true,
       scheduleItems: true,
+      guests: {
+        select: {
+          id: true,
+          status: true,
+          partySize: true,
+        },
+      },
       members: {
         include: {
           user: {
@@ -69,10 +77,12 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
   const now = new Date();
   const daysInfo = getDaysRemaining(event.startsAt, event.endsAt, now);
   const taskStats = calculateTaskStats(event.tasks, now);
+  const guestStats = calculateGuestStats(event.guests);
   const attentionItems = getEventAttentionItems(
     event,
     event.tasks,
     event.scheduleItems,
+    event.guests,
     now
   );
 
@@ -294,25 +304,28 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
 
       {/* Placeholder Cards: Registrations, Revenue, Confirmed Vendors */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Placeholder 1: Registrations */}
-        <Card className="border-border/70 bg-card/40 border-dashed">
+        {/* Real Metric: Registrations & RSVPs */}
+        <Card className="border-border/80 bg-card/60 backdrop-blur-xs">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Users className="h-4 w-4 text-muted-foreground" />
-                <span>Registrations</span>
+                <Users className="h-4 w-4 text-primary" />
+                <span>Registrations & RSVPs</span>
               </CardTitle>
-              <Badge variant="outline" className="text-[10px] text-muted-foreground font-normal">
-                Phase 4
-              </Badge>
+              <Link
+                href={`/dashboard/events/${event.id}/guests`}
+                className="text-xs text-primary hover:underline font-medium"
+              >
+                View all →
+              </Link>
             </div>
           </CardHeader>
           <CardContent className="space-y-1">
-            <div className="text-lg font-semibold text-muted-foreground">
-              Not set up yet
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              {guestStats.activeHeadcount} of {event.maxCapacity ? event.maxCapacity : "no limit"}
             </div>
-            <p className="text-xs text-muted-foreground/80">
-              Expected attendees: {event.expectedAttendees ?? "Unspecified"} (capacity: {event.maxCapacity ?? "Unlimited"})
+            <p className="text-xs text-muted-foreground">
+              {guestStats.invitedCount} invited · {guestStats.declinedCount} declined
             </p>
           </CardContent>
         </Card>

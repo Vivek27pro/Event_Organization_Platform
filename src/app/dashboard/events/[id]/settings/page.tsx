@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EventActionButtons } from "@/components/events/event-action-buttons";
+import { RsvpSettingsCard } from "@/components/events/rsvp-settings-card";
 import {
   Settings,
   Edit3,
@@ -126,6 +127,15 @@ export default async function EventSettingsPage({ params }: EventSettingsPagePro
           )}
         </CardContent>
       </Card>
+
+      {/* Public RSVP & Registration Settings */}
+      <RsvpSettingsCard
+        eventId={event.id}
+        isOwner={isOwner}
+        initialEnabled={event.rsvpEnabled}
+        initialTokenHash={event.rsvpTokenHash}
+        eventStatus={event.status}
+      />
 
       {/* Team & Members */}
       <Card className="border-border/80 bg-card/60 backdrop-blur-xs">

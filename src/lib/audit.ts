@@ -12,15 +12,34 @@ export interface LogAuditOptions {
 /**
  * Creates an immutable AuditLog entry in the database.
  */
-export async function logAuditEvent(options: LogAuditOptions) {
+export async function logAuditEvent(
+  optionsOrUserId: LogAuditOptions | string | null | undefined,
+  action?: string,
+  entityType?: string,
+  entityId?: string,
+  metadata?: Prisma.InputJsonValue
+) {
+  let opts: LogAuditOptions;
+  if (typeof optionsOrUserId === "object" && optionsOrUserId !== null) {
+    opts = optionsOrUserId;
+  } else {
+    opts = {
+      userId: optionsOrUserId || null,
+      action: action || "",
+      entityType: entityType || "",
+      entityId: entityId || "",
+      metadata,
+    };
+  }
+
   try {
     return await prisma.auditLog.create({
       data: {
-        userId: options.userId || null,
-        action: options.action,
-        entityType: options.entityType,
-        entityId: options.entityId,
-        metadata: options.metadata || Prisma.JsonNull,
+        userId: opts.userId || null,
+        action: opts.action,
+        entityType: opts.entityType,
+        entityId: opts.entityId,
+        metadata: opts.metadata || Prisma.JsonNull,
       },
     });
   } catch (err) {

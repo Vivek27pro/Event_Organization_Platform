@@ -22,6 +22,12 @@ export type Action =
   | "schedule:read"
   | "schedule:update"
   | "schedule:delete"
+  | "guest:create"
+  | "guest:read"
+  | "guest:update"
+  | "guest:delete"
+  | "guest:import"
+  | "guest:invite"
   | (string & {});
 
 export interface UserPermissionContext {
@@ -155,6 +161,22 @@ export function can(
       action === "schedule:delete"
     ) {
       return eventRole === "OWNER" || eventRole === "MANAGER";
+    }
+
+    // Guest management: OWNER, MANAGER, and GUEST_MANAGER only
+    if (
+      action === "guest:create" ||
+      action === "guest:read" ||
+      action === "guest:update" ||
+      action === "guest:delete" ||
+      action === "guest:import" ||
+      action === "guest:invite"
+    ) {
+      return (
+        eventRole === "OWNER" ||
+        eventRole === "MANAGER" ||
+        eventRole === "GUEST_MANAGER"
+      );
     }
 
     // Quick task status change:

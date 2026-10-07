@@ -35,3 +35,23 @@ export async function sendPasswordResetEmail(email: string, rawToken: string): P
   console.log(`Expires:  1 hour`);
   console.log(`===========================================================\n`);
 }
+
+/**
+ * Sends/prints a personal guest invitation RSVP link to console.
+ */
+export async function sendGuestInvitationEmail(
+  email: string,
+  guestName: string,
+  eventName: string,
+  rawToken: string
+): Promise<void> {
+  const rsvpUrl = `${getAppBaseUrl()}/rsvp/${rawToken}`;
+
+  console.log(`\n================ [EMAIL: GUEST INVITATION] ================`);
+  console.log(`To:       ${email}`);
+  console.log(`Guest:    ${guestName}`);
+  console.log(`Event:    ${eventName}`);
+  console.log(`RSVP:     ${rsvpUrl}`);
+  console.log(`===========================================================\n`);
+}
+

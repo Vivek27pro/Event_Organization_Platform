@@ -31,5 +31,10 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] iCal / .ics calendar export and subscription feed
 - [ ] Recurring agenda items and multi-track conference schedule builder
 - [ ] Vendor arrival dates and payment milestone deadlines on Master Calendar (Phases 4 & 6)
+- [ ] CSV guest export with sanitized formula protection
+- [ ] QR code check-in badges and mobile camera attendance scanner
+- [ ] Automated email reminders for unconfirmed guests (e.g. 7 days and 48 hours prior)
+- [ ] Guest grouping and table/seating assignment management (VIP, Family, Speakers)
+- [ ] Plus-one guest name collection and dietary preference questionnaires
 
 

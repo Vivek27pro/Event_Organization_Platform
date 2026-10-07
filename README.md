@@ -70,8 +70,11 @@ npm run dev
 - Open [http://localhost:3000/dashboard/events/[id]](http://localhost:3000/dashboard/events/[id]) — Event Control Center (Overview tab).
 - Open [http://localhost:3000/dashboard/events/[id]/tasks](http://localhost:3000/dashboard/events/[id]/tasks) — Event Tasks tab (CRUD, filters, quick status updates).
 - Open [http://localhost:3000/dashboard/events/[id]/schedule](http://localhost:3000/dashboard/events/[id]/schedule) — Event Schedule / Agenda tab (grouped by day, bounds check).
-- Open [http://localhost:3000/dashboard/events/[id]/settings](http://localhost:3000/dashboard/events/[id]/settings) — Event Settings & Lifecycle tab.
+- Open [http://localhost:3000/dashboard/events/[id]/guests](http://localhost:3000/dashboard/events/[id]/guests) — Event Guests tab (guest list, CSV import, invite links, check-in).
+- Open [http://localhost:3000/dashboard/events/[id]/settings](http://localhost:3000/dashboard/events/[id]/settings) — Event Settings & Lifecycle tab (including General RSVP link toggle & regeneration).
 - Open [http://localhost:3000/dashboard/calendar](http://localhost:3000/dashboard/calendar) — Master Calendar (Month Grid & List views across all user events).
+- Open [http://localhost:3000/rsvp/[token]](http://localhost:3000/rsvp/[token]) — Public Personal RSVP page (confirm/decline with party size).
+- Open [http://localhost:3000/join/[token]](http://localhost:3000/join/[token]) — Public General Registration page (capacity-checked, updates existing emails).
 - Open [http://localhost:3000/profile](http://localhost:3000/profile) — view and edit profile name / change password.
 - Open [http://localhost:3000/api/health](http://localhost:3000/api/health) — returns `{"status":"ok"}` confirming database connectivity.
 
@@ -104,6 +107,11 @@ npx tsx scripts/test-phase3a.ts
 Verify Phase 3B (Schedule CRUD, Bounds Warnings, Agenda Day Grouping, Master Calendar Isolation, Month Grid & Leap Year):
 ```bash
 npx tsx scripts/test-phase3b.ts
+```
+
+Verify Phase 4A (Duplicate Email Rule, CSV Sanitization, Headcount Math, Capacity Blocking, Token Security, Attendance Check-in, Attention Rules 8-10):
+```bash
+npx tsx scripts/test-phase4a.ts
 ```
 
 ### 7. (Optional) Prisma Studio

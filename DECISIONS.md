@@ -48,4 +48,14 @@ Decisions made when the brief was ambiguous or required engineering choices. Eac
 | 25 | Isolated pure Calendar data builder (`buildCalendarItems`) | Converts events, accessible tasks, and schedule items into unified calendar entries strictly scoped to events the user is an active member of. Ensures zero data leakage between organizations. |
 | 26 | Attention Rule 7 pure schedule validation | Nudges organizers if a PUBLISHED event is starting within 30 days but has zero schedule items, keeping the attention engine pure and side-effect free. |
 
+## Phase 4A — Guests & RSVP
+| # | Decision | Reason |
+|---|----------|--------|
+| 27 | Use `papaparse` for CSV parsing | Mature, battle-tested, RFC 4180-compliant library that works seamlessly across browser previews and Node server environments with fast streaming and robust header normalization. |
+| 28 | Proactive CSV formula injection sanitization | Spreadsheet software (Excel, Calc) executes formulas starting with `=`, `+`, `-`, or `@`. `sanitizeCsvCell` prefixes any leading trigger character with a single quote `'` during ingest to neutralize code execution risks upon future export. |
+| 29 | Store only SHA-256 hashes of personal and general RSVP tokens | The plaintext 32-byte hexadecimal random token is shown strictly once when generated (or passed in URL parameters). Persisting only the SHA-256 hash ensures links cannot be reverse-engineered from database backups or unauthorized DB reads. Regenerating immediately invalidates previous links. |
+| 30 | Opaque generic responses for invalid, expired, or disabled public RSVP links | The public `/rsvp/[token]` and `/join/[token]` pages return an identical, friendly "Invitation Unavailable" UI for non-existent tokens, unassociated guests, unpublished events, or disabled links, strictly preventing event or guest enumeration by malicious actors. |
+| 31 | Pure Zod string enums for client-side schemas | Avoided importing Prisma runtime enums into client components to prevent Turbopack bundle errors (`Cannot convert undefined or null to object`). `guestStatusEnum` is defined natively with Zod. |
+| 32 | Privacy-first AuditLog policy for guests | Guest emails and phone numbers are strictly classified as PII and never written into `AuditLog.metadata`. Only anonymized event IDs, status changes, and aggregate batch counts are recorded. |
+
 
