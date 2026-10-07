@@ -10,13 +10,14 @@
 - **Phase 4B — Vendors & Budget Tracking**: Vendor directory with pipeline status tracking, service categories, dynamic payment status calculation, INR paise money storage capped at ₹1 crore, budget plans & out-of-pocket expenses, pure computation of spent/committed/remaining, Control Center financial cards, attention rules (11-16), Master Calendar vendor payment due items, and strict role gates (OWNER, MANAGER, FINANCE).
 
 ## Current Phase
-- **Phase 5 — Forms & Documents**: Custom registration forms, attendee survey forms, document/contract attachments.
+- **Phase 5A — Forms**: Custom registration and survey forms, public `/f/[publicId]` link, form responses dashboard.
 
 ## Roadmap Note
-- **Phase 4A**: Guests & RSVP
-- **Phase 4B**: Vendors & Contracts
-- **Phase 5**: Forms & Documents
-- **Phase 6**: Tickets & Payments
+- **Phase 4A**: Guests & RSVP (done)
+- **Phase 4B**: Vendors & Budget Tracking (done)
+- **Phase 5A**: Forms (current)
+- **Phase 5B**: Documents (contract & quote attachments, file management)
+- **Phase 6**: Tickets (attendee ticket tiers, pricing, and checkout; note: paying vendors through the platform is in BACKLOG)
 - **Phase 7**: Public Event Pages & Attendee Experience
 - **Phase 8**: AI Co-Pilot & Automation
 
