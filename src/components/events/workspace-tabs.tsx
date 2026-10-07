@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, CheckSquare, CalendarDays, Users, Store, Wallet, FileText, Settings, ArrowLeft } from "lucide-react";
+import { LayoutDashboard, CheckSquare, CalendarDays, Users, Store, Wallet, FileText, Files, Settings, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface WorkspaceTabsProps {
   eventId: string;
+  userRole?: string | null;
 }
 
-export function WorkspaceTabs({ eventId }: WorkspaceTabsProps) {
+export function WorkspaceTabs({ eventId, userRole }: WorkspaceTabsProps) {
   const pathname = usePathname();
 
   const baseUrl = `/dashboard/events/${eventId}`;
@@ -27,6 +28,12 @@ export function WorkspaceTabs({ eventId }: WorkspaceTabsProps) {
       </div>
     );
   }
+
+  const canSeeDocuments =
+    !userRole ||
+    userRole === "OWNER" ||
+    userRole === "MANAGER" ||
+    userRole === "FINANCE";
 
   const tabs = [
     {
@@ -71,6 +78,16 @@ export function WorkspaceTabs({ eventId }: WorkspaceTabsProps) {
       icon: FileText,
       isActive: pathname.startsWith(`${baseUrl}/forms`),
     },
+    ...(canSeeDocuments
+      ? [
+          {
+            name: "Documents",
+            href: `${baseUrl}/documents`,
+            icon: Files,
+            isActive: pathname.startsWith(`${baseUrl}/documents`),
+          },
+        ]
+      : []),
     {
       name: "Settings",
       href: `${baseUrl}/settings`,

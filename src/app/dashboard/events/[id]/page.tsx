@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireUser, requireEventMember } from "@/lib/permissions";
+import { requireUser, requireEventMember, can } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +26,7 @@ import {
   Store,
   Wallet,
   FileText,
+  Files,
   ArrowRight,
   ShieldAlert,
   Info,
@@ -103,6 +104,14 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
           },
         },
       },
+      documents: {
+        select: {
+          id: true,
+          vendorId: true,
+          sizeBytes: true,
+          category: true,
+        },
+      },
       members: {
         include: {
           user: {
@@ -139,6 +148,11 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
     (f) => f.status === "PUBLISHED"
   ).length;
 
+  const canSeeDocuments = can(sessionUser, "document:read", event);
+  const documentsCount = event.documents?.length || 0;
+  const totalSizeBytes = event.documents?.reduce((acc, d) => acc + d.sizeBytes, 0) || 0;
+  const totalSizeMB = (totalSizeBytes / (1024 * 1024)).toFixed(1);
+
   const attentionItems = getEventAttentionItems({
     event,
     tasks: event.tasks,
@@ -153,6 +167,7 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
       maxResponses: f.maxResponses,
       responseCount: f._count.responses,
     })),
+    documents: event.documents,
     now,
   });
 
@@ -372,8 +387,8 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
         </CardContent>
       </Card>
 
-      {/* Placeholder Cards: Registrations, Revenue, Confirmed Vendors */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Metric Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         {/* Metric 1: Registrations & RSVPs */}
         <Card className="border-border/80 bg-card/60 backdrop-blur-xs">
           <CardHeader className="pb-2">
@@ -519,6 +534,47 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
             )}
           </CardContent>
         </Card>
+
+        {/* Metric 5: Documents Card */}
+        {canSeeDocuments && (
+          <Card className="border-border/80 bg-card/60 backdrop-blur-xs">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <Files className="h-4 w-4 text-primary" />
+                  <span>Documents</span>
+                </CardTitle>
+                <Link
+                  href={`/dashboard/events/${event.id}/documents`}
+                  className="text-xs text-primary hover:underline font-medium"
+                >
+                  View all →
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-1">
+              {documentsCount === 0 ? (
+                <div className="space-y-1">
+                  <div className="text-lg font-semibold text-muted-foreground">
+                    Not set up yet
+                  </div>
+                  <p className="text-xs text-muted-foreground/80">
+                    Store contracts, invoices, and plans.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold tracking-tight text-foreground">
+                    {documentsCount} {documentsCount === 1 ? "document" : "documents"}, {totalSizeMB} MB
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {totalSizeMB} MB of 200 MB quota used
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Quick Event Summary Card */}

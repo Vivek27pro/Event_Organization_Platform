@@ -61,6 +61,12 @@ export interface FormAttentionInput {
   responseCount?: number;
 }
 
+export interface DocumentAttentionInput {
+  id: string;
+  vendorId?: string | null;
+  sizeBytes: number;
+}
+
 export interface AttentionContextParams {
   event: EventAttentionInput;
   tasks?: TaskAttentionInput[];
@@ -70,6 +76,7 @@ export interface AttentionContextParams {
   budgetPlans?: BudgetPlanAttentionInput[];
   expenses?: ExpenseAttentionInput[];
   forms?: FormAttentionInput[];
+  documents?: DocumentAttentionInput[];
   now?: Date;
 }
 
@@ -234,6 +241,7 @@ export function getEventAttentionItems(
   let budgetPlans: BudgetPlanAttentionInput[] | undefined = undefined;
   let expenses: ExpenseAttentionInput[] | undefined = undefined;
   let forms: FormAttentionInput[] | undefined = undefined;
+  let documents: DocumentAttentionInput[] | undefined = undefined;
   let now: Date = new Date();
 
   if ("event" in eventOrParams && eventOrParams.event) {
@@ -246,6 +254,7 @@ export function getEventAttentionItems(
     budgetPlans = p.budgetPlans;
     expenses = p.expenses;
     forms = p.forms;
+    documents = p.documents;
     if (p.now) now = p.now;
   } else {
     event = eventOrParams as EventAttentionInput;
@@ -627,6 +636,48 @@ export function getEventAttentionItems(
           linkText: "View Forms",
         });
       }
+    }
+  }
+
+  // Rule 19: a CONFIRMED vendor has no linked document (info)
+  if (vendors !== undefined && documents !== undefined) {
+    const linkedVendorIds = new Set(
+      documents
+        .map((d) => d.vendorId)
+        .filter((vid): vid is string => Boolean(vid))
+    );
+    const confirmedWithoutDocs = vendors.filter(
+      (v) => v.status === "CONFIRMED" && !linkedVendorIds.has(v.id)
+    );
+    if (confirmedWithoutDocs.length > 0) {
+      items.push({
+        id: "confirmed_vendors_no_documents",
+        title: "Confirmed Vendors Without Documents",
+        message: `${confirmedWithoutDocs.length} confirmed vendor${confirmedWithoutDocs.length > 1 ? "s have" : " has"} no linked contract or document attached.`,
+        severity: "info",
+        href: `/dashboard/events/${event.id}/documents`,
+        linkText: "Upload Document",
+      });
+    }
+  }
+
+  // Rule 20: storage use above 90% of the event limit (info) (quota: 200 MB = 209,715,200 bytes)
+  if (documents !== undefined) {
+    const totalStorageBytes = documents.reduce(
+      (sum, d) => sum + (d.sizeBytes || 0),
+      0
+    );
+    const maxStorageBytes = 200 * 1024 * 1024;
+    if (totalStorageBytes >= 0.9 * maxStorageBytes) {
+      const usedMB = (totalStorageBytes / (1024 * 1024)).toFixed(1);
+      items.push({
+        id: "event_storage_warning",
+        title: "Document Storage Approaching Limit",
+        message: `Event document storage has reached ${usedMB} MB (over 90% of the 200 MB quota).`,
+        severity: "info",
+        href: `/dashboard/events/${event.id}/documents`,
+        linkText: "Manage Documents",
+      });
     }
   }
 

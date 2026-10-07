@@ -32,6 +32,7 @@ export default async function VendorsPage({ params }: VendorsPageProps) {
   // Role permissions check
   const canViewVendors = can(user, "vendor:read", event);
   const canManageVendors = can(user, "vendor:create", event);
+  const canViewDocuments = can(user, "document:read", event);
 
   if (!canViewVendors) {
     return (
@@ -54,6 +55,11 @@ export default async function VendorsPage({ params }: VendorsPageProps) {
 
   const vendors = await prisma.vendor.findMany({
     where: { eventId },
+    include: {
+      _count: {
+        select: { documents: true },
+      },
+    },
     orderBy: { createdAt: "asc" },
   });
 
@@ -63,6 +69,7 @@ export default async function VendorsPage({ params }: VendorsPageProps) {
         eventId={eventId}
         initialVendors={vendors}
         canManage={canManageVendors}
+        canViewDocuments={canViewDocuments}
       />
     </div>
   );

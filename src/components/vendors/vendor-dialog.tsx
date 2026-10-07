@@ -39,6 +39,9 @@ export interface VendorItem {
   status: VendorStatus;
   budgetCategory?: BudgetCategory | null;
   notes?: string | null;
+  _count?: {
+    documents?: number;
+  };
 }
 
 interface VendorDialogProps {
@@ -380,12 +383,11 @@ function VendorDialogForm({
           />
         </div>
 
-        {/* Phase 5 Notice */}
+        {/* Documents Notice */}
         <div className="sm:col-span-2 rounded-lg border border-dashed border-border p-3 bg-muted/30 flex items-center gap-2 text-xs text-muted-foreground">
-          <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <FileText className="h-4 w-4 shrink-0 text-primary" />
           <span>
-            {/* TODO: Contract files and attachments will be added in Phase 5 (Documents) */}
-            Quote PDFs and contract file attachments will be enabled in Phase 5 (Documents).
+            Contracts, invoices, and quotes can be securely uploaded and linked to this vendor in the Documents tab.
           </span>
         </div>
       </div>

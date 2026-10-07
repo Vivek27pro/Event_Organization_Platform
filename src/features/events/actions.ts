@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser, requireEventOwner, can } from "@/lib/permissions";
 import { logAuditEvent } from "@/lib/audit";
+import { storage } from "@/lib/storage";
 import {
   eventFormSchema,
   customCategorySchema,
@@ -457,6 +458,20 @@ export async function deleteEventAction(eventId: string): Promise<ActionResult> 
       success: false,
       error: "Only draft events can be deleted. Published events can be cancelled instead.",
     };
+  }
+
+  // Clean up any files stored on disk for this event's documents
+  const eventDocs = await prisma.document.findMany({
+    where: { eventId },
+    select: { storageKey: true },
+  });
+
+  for (const doc of eventDocs) {
+    try {
+      await storage.delete(doc.storageKey);
+    } catch {
+      // Continue safely if already missing
+    }
   }
 
   await prisma.event.delete({

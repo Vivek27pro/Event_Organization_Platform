@@ -9,9 +9,10 @@
 - **Phase 4A — Guests & RSVP**: Guest list management, CSV import with formula sanitization, console simulated invitations, public `/rsvp/[token]` and `/join/[token]` links, capacity checks, attention rules (8, 9, 10), Control Center registration metrics, and role-based guest permissions.
 - **Phase 4B — Vendors & Budget Tracking**: Vendor directory with pipeline status tracking, service categories, dynamic payment status calculation, INR paise money storage capped at ₹1 crore, budget plans & out-of-pocket expenses, pure computation of spent/committed/remaining, Control Center financial cards, attention rules (11-16), Master Calendar vendor payment due items, and strict role gates (OWNER, MANAGER, FINANCE).
 - **Phase 5A — Custom Forms**: Custom form builder with 10 field types, 3 built-in templates, live preview, URL-safe cryptographically secure public ID, public submission page (`/f/[publicId]`) with rate limiting and silent honeypot anti-abuse, response viewer with submitted time and fields snapshot preservation, Control Center metrics card, attention rules (17 & 18), and strict PII protection in audit logs.
+- **Phase 5B — Documents & Attachments**: Secure document center with StorageProvider architecture outside web root (`STORAGE_DIR`), magic-byte content validation, traversal-safe 32-hex keys, 10MB/50-file/200MB limits, authenticated stream downloads, generic 404 for unauthorized requests, orphan audit script, vendor document count resolution, Control Center metrics, attention rules (19 & 20), and strict role gates (FINANCE restricted to contracts/invoices).
 
 ## Current Phase
-- **Phase 5B — Documents & Attachments**: (Awaiting approval)
+- **Phase 6 — Attendee Tickets & Registration Payments**: (Awaiting approval)
 
 ## Roadmap Note
 - **Phase 4A**: Guests & RSVP

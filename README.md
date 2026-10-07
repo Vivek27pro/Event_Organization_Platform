@@ -26,7 +26,7 @@ npm install
 
 ```bash
 cp .env.example .env
-# Edit .env and ensure AUTH_SECRET is set
+# Edit .env and ensure AUTH_SECRET and STORAGE_DIR are set
 ```
 
 To generate a secure `AUTH_SECRET`:
@@ -34,6 +34,10 @@ To generate a secure `AUTH_SECRET`:
 openssl rand -base64 32
 # or: npx auth secret
 ```
+
+> [!NOTE]
+> `STORAGE_DIR` defaults to `./storage-data` (located outside `/public` and git-ignored). All uploaded event documents are stored here with randomized 32-character hex keys.
+
 
 ### 3. Start the database
 
@@ -73,10 +77,13 @@ npm run dev
 - Open [http://localhost:3000/dashboard/events/[id]/guests](http://localhost:3000/dashboard/events/[id]/guests) — Event Guests tab (guest list, CSV import, invite links, check-in).
 - Open [http://localhost:3000/dashboard/events/[id]/vendors](http://localhost:3000/dashboard/events/[id]/vendors) — Event Vendors tab (vendor pipeline, costs, dynamic payment status, overdue tracking).
 - Open [http://localhost:3000/dashboard/events/[id]/budget](http://localhost:3000/dashboard/events/[id]/budget) — Event Budget tab (total budget, category allocations, spent/committed/remaining, expenses log).
+- Open [http://localhost:3000/dashboard/events/[id]/forms](http://localhost:3000/dashboard/events/[id]/forms) — Event Forms tab (custom registration & feedback forms, public links, response inspector).
+- Open [http://localhost:3000/dashboard/events/[id]/documents](http://localhost:3000/dashboard/events/[id]/documents) — Event Documents tab (secure uploads, vendor contract linkage, quota tracker).
 - Open [http://localhost:3000/dashboard/events/[id]/settings](http://localhost:3000/dashboard/events/[id]/settings) — Event Settings & Lifecycle tab (including General RSVP link toggle & regeneration).
 - Open [http://localhost:3000/dashboard/calendar](http://localhost:3000/dashboard/calendar) — Master Calendar (Month Grid & List views, includes vendor payment due milestones).
 - Open [http://localhost:3000/rsvp/[token]](http://localhost:3000/rsvp/[token]) — Public Personal RSVP page (confirm/decline with party size).
 - Open [http://localhost:3000/join/[token]](http://localhost:3000/join/[token]) — Public General Registration page (capacity-checked, updates existing emails).
+- Open [http://localhost:3000/forms/[publicId]](http://localhost:3000/forms/[publicId]) — Public custom Form response page (validation, field types, anti-spam honeypot).
 - Open [http://localhost:3000/profile](http://localhost:3000/profile) — view and edit profile name / change password.
 - Open [http://localhost:3000/api/health](http://localhost:3000/api/health) — returns `{"status":"ok"}` confirming database connectivity.
 
@@ -126,7 +133,19 @@ Verify Phase 5A (Field Type Validation & Limits, Snapshot Preservation, Rate Lim
 npx tsx scripts/test-phase5a.ts
 ```
 
-### 7. (Optional) Prisma Studio
+Verify Phase 5B (Magic-byte Validation, Traversal Defense, Size/Count Quotas, FINANCE Category Access, Draft Cleanup, Vendor Cascade, Orphan Audit, Attention Rules 19-20):
+```bash
+npx tsx scripts/test-phase5b.ts
+```
+
+### 7. Storage Consistency Audit (Non-destructive)
+
+To inspect local disk storage against database records and report any untracked or missing files without deleting anything:
+```bash
+npx tsx scripts/find-orphan-files.ts
+```
+
+### 8. (Optional) Prisma Studio
 
 ```bash
 npx prisma studio

@@ -39,15 +39,22 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] Move money fields (`costPaise`, `paidPaise`, `amountPaise`, `plannedPaise`, `totalBudgetPaise`) from Int to BigInt
 - [ ] Vendor portal for external suppliers to submit quotes and review specifications
 - [ ] Automated payment overdue notifications and email reminders
-- [ ] Vendor contract and quote PDF document uploads (Phase 5 Documents)
+- [x] Vendor contract and quote PDF document uploads (Phase 5B Documents)
 - [ ] Receipt image and invoice uploads attached to out-of-pocket expenses
 - [ ] CSV / Excel export for vendor roster and itemized budget breakdown
 - [ ] Multi-currency support with dynamic INR exchange conversion
-- [ ] File upload fields in custom forms (Phase 5B)
+- [ ] File upload fields in custom forms
+- [ ] Direct event banner uploads to cloud storage
 - [ ] CSV export of form responses
 - [ ] Conditional form fields (show field if previous question matches condition)
 - [ ] Drag-and-drop field reordering in form builder
 - [ ] Linking form responses directly to the event guest list
 - [ ] CAPTCHA / Cloudflare Turnstile anti-bot integration for public forms
+- [ ] Cloud object storage providers (AWS S3, Cloudflare R2, Google Cloud Storage)
+- [ ] Virus scanning pipeline (ClamAV) for uploaded files
+- [ ] Document versioning, audit revisions, and diff history
+- [ ] Document expiration dates and contract renewal reminders
+- [ ] Digital document e-signing integration
+- [ ] Bulk ZIP download for all event documents
 
 

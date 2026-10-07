@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { GlobalRole, EventRole, EventStatus } from "@prisma/client";
+import { GlobalRole, EventRole, EventStatus, DocumentCategory } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
 export type Action =
@@ -45,6 +45,11 @@ export type Action =
   | "form:close"
   | "form:response_read"
   | "form:response_delete"
+  | "document:create"
+  | "document:read"
+  | "document:download"
+  | "document:update"
+  | "document:delete"
   | (string & {});
 
 export interface UserPermissionContext {
@@ -236,6 +241,41 @@ export function can(
       action === "form:response_delete"
     ) {
       return eventRole === "OWNER" || eventRole === "MANAGER";
+    }
+
+    // Document management:
+    // OWNER and MANAGER: upload, edit, download, delete everything.
+    // FINANCE: view and download documents in categories CONTRACT, INVOICE, AGREEMENT only; may upload in those categories; may not delete.
+    // All other members and non-members: no access.
+    if (
+      action === "document:create" ||
+      action === "document:read" ||
+      action === "document:download" ||
+      action === "document:update" ||
+      action === "document:delete"
+    ) {
+      if (eventRole === "OWNER" || eventRole === "MANAGER") {
+        return true;
+      }
+      if (eventRole === "FINANCE") {
+        if (action === "document:update" || action === "document:delete") {
+          return false;
+        }
+        const category =
+          (eventResource as { category?: DocumentCategory })?.category ||
+          (eventResource as { document?: { category?: DocumentCategory } })?.document?.category;
+        const financeCategories: (DocumentCategory | string)[] = ["CONTRACT", "INVOICE", "AGREEMENT"];
+        if (action === "document:create") {
+          return !category || financeCategories.includes(category);
+        }
+        if (action === "document:download") {
+          return !!category && financeCategories.includes(category);
+        }
+        if (action === "document:read") {
+          return !category || financeCategories.includes(category);
+        }
+      }
+      return false;
     }
 
     // Quick task status change:

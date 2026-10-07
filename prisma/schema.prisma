@@ -134,6 +134,16 @@ enum FormFieldType {
   FILE_UPLOAD
 }
 
+enum DocumentCategory {
+  CONTRACT
+  INVOICE
+  AGREEMENT
+  PLAN
+  PERMIT
+  IMAGE
+  OTHER
+}
+
 model User {
   id              String       @id @default(cuid())
   name            String?
@@ -157,6 +167,7 @@ model User {
   createdVendors       Vendor[]             @relation("CreatedVendors")
   createdExpenses      Expense[]            @relation("CreatedExpenses")
   createdForms         Form[]               @relation("CreatedForms")
+  uploadedDocuments    Document[]           @relation("UploadedDocuments")
   auditLogs            AuditLog[]
 
   @@map("users")
@@ -244,6 +255,7 @@ model Event {
   budgetPlans   BudgetPlan[]
   expenses      Expense[]
   forms         Form[]
+  documents     Document[]
 
   @@index([ownerId])
   @@index([categoryId])
@@ -377,8 +389,9 @@ model Vendor {
   createdAt          DateTime          @default(now()) @map("created_at")
   updatedAt          DateTime          @updatedAt @map("updated_at")
 
-  event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  createdBy User? @relation("CreatedVendors", fields: [createdById], references: [id], onDelete: SetNull)
+  event     Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdBy User?      @relation("CreatedVendors", fields: [createdById], references: [id], onDelete: SetNull)
+  documents Document[]
 
   @@index([eventId])
   @@index([eventId, status])
@@ -476,5 +489,30 @@ model FormResponse {
   @@index([formId])
   @@index([submittedAt])
   @@map("form_responses")
+}
+
+model Document {
+  id               String           @id @default(cuid())
+  eventId          String           @map("event_id")
+  vendorId         String?          @map("vendor_id")
+  title            String           @db.VarChar(120)
+  category         DocumentCategory
+  originalFilename String           @map("original_filename") @db.VarChar(150)
+  storageKey       String           @unique @map("storage_key")
+  mimeType         String           @map("mime_type")
+  sizeBytes        Int              @map("size_bytes")
+  uploadedById     String?          @map("uploaded_by_id")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+
+  event      Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  vendor     Vendor?  @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  uploadedBy User?    @relation("UploadedDocuments", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@index([vendorId])
+  @@index([category])
+  @@index([uploadedById])
+  @@map("documents")
 }
 

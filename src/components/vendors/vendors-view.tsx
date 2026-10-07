@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ import {
   Phone,
   Mail,
   User,
+  Files,
 } from "lucide-react";
 import {
   type VendorServiceType,
@@ -32,6 +34,7 @@ interface VendorsViewProps {
   eventId: string;
   initialVendors: VendorItem[];
   canManage: boolean;
+  canViewDocuments?: boolean;
 }
 
 const SERVICE_LABELS: Record<VendorServiceType, string> = {
@@ -51,6 +54,7 @@ export function VendorsView({
   eventId,
   initialVendors,
   canManage,
+  canViewDocuments = false,
 }: VendorsViewProps) {
   const [vendors] = useState<VendorItem[]>(initialVendors);
   const [search, setSearch] = useState("");
@@ -346,6 +350,7 @@ export function VendorsView({
                   <th className="py-3 px-4">Agreed Cost</th>
                   <th className="py-3 px-4">Amount Paid</th>
                   <th className="py-3 px-4">Payment Schedule</th>
+                  {canViewDocuments && <th className="py-3 px-4">Documents</th>}
                   {canManage && <th className="py-3 px-4 text-right">Actions</th>}
                 </tr>
               </thead>
@@ -468,6 +473,23 @@ export function VendorsView({
                           <span className="text-muted-foreground/60">—</span>
                         )}
                       </td>
+
+                      {/* Documents link */}
+                      {canViewDocuments && (
+                        <td className="py-3.5 px-4 text-xs">
+                          <Link
+                            href={`/dashboard/events/${eventId}/documents?vendorId=${vendor.id}`}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted/60 hover:bg-muted text-foreground font-medium transition-colors border border-border/50 hover:border-border"
+                            title={`View documents for ${vendor.name}`}
+                          >
+                            <Files className="h-3.5 w-3.5 text-primary" />
+                            <span>
+                              {vendor._count?.documents ?? 0} file
+                              {(vendor._count?.documents ?? 0) === 1 ? "" : "s"}
+                            </span>
+                          </Link>
+                        </td>
+                      )}
 
                       {/* Actions */}
                       {canManage && (
