@@ -12,15 +12,18 @@
 - **Phase 5B — Documents & Attachments**: Secure document center with StorageProvider architecture outside web root (`STORAGE_DIR`), magic-byte content validation, traversal-safe 32-hex keys, 10MB/50-file/200MB limits, authenticated stream downloads, generic 404 for unauthorized requests, orphan audit script, vendor document count resolution, Control Center metrics, attention rules (19 & 20), and strict role gates (FINANCE restricted to contracts/invoices).
 
 ## Current Phase
-- **Phase 6 — Attendee Tickets & Registration Payments**: (Awaiting approval)
+- **Phase 6A — Ticket Types, Public Event Page & Free Registration**: (In progress)
 
 ## Roadmap Note
-- **Phase 4A**: Guests & RSVP
-- **Phase 4B**: Vendors & Budget Tracking
-- **Phase 5A**: Custom Forms
-- **Phase 5B**: Documents & Attachments
-- **Phase 6**: Attendee Tickets & Registration Payments (Note: paying vendors through the platform is in BACKLOG; Phase 6 handles attendee tickets only)
-- **Phase 7**: Public Event Pages & Attendee Experience
+- **Phase 4A**: Guests & RSVP (Completed)
+- **Phase 4B**: Vendors & Budget Tracking (Completed)
+- **Phase 5A**: Custom Forms (Completed)
+- **Phase 5B**: Documents & Attachments (Completed)
+- **Phase 6**: Attendee Tickets & Registration Payments
+  - **Phase 6A**: Ticket Types, Public Event Page & FREE Registration (Current)
+  - **Phase 6B**: Razorpay Test Payments (Paid checkout, webhooks, payment verification)
+  - **Phase 6C**: Digital Ticket QR, My Tickets Page & Event Page Customization
+- **Phase 7**: Public Event Discovery & Attendee Experience
 - **Phase 8**: AI Co-Pilot & Automation
 
 ## Known Issues
