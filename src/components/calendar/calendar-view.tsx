@@ -39,6 +39,7 @@ export function CalendarView({ items, events }: CalendarViewProps) {
   const [showEvents, setShowEvents] = useState(true);
   const [showTasks, setShowTasks] = useState(true);
   const [showSchedule, setShowSchedule] = useState(true);
+  const [showVendorPayments, setShowVendorPayments] = useState(true);
 
   // Responsive default: On small screens, default to List view via async frame
   useEffect(() => {
@@ -58,6 +59,7 @@ export function CalendarView({ items, events }: CalendarViewProps) {
     if (item.type === "EVENT" && !showEvents) return false;
     if (item.type === "TASK" && !showTasks) return false;
     if (item.type === "SCHEDULE" && !showSchedule) return false;
+    if (item.type === "VENDOR_PAYMENT" && !showVendorPayments) return false;
     return true;
   });
 
@@ -121,14 +123,21 @@ export function CalendarView({ items, events }: CalendarViewProps) {
       }
       return "border-blue-500/30 text-blue-700 dark:text-blue-300 bg-blue-500/10";
     }
-    // SCHEDULE
-    return "border-emerald-500/30 text-emerald-700 dark:text-emerald-300 bg-emerald-500/10";
+    if (item.type === "SCHEDULE") {
+      return "border-emerald-500/30 text-emerald-700 dark:text-emerald-300 bg-emerald-500/10";
+    }
+    // VENDOR_PAYMENT
+    if (item.isOverdue) {
+      return "border-rose-500/40 text-rose-600 dark:text-rose-400 bg-rose-500/15 font-semibold";
+    }
+    return "border-amber-500/30 text-amber-700 dark:text-amber-300 bg-amber-500/10";
   };
 
   const getItemTypeLabel = (item: CalendarItem) => {
     if (item.type === "EVENT") return "Event Date";
     if (item.type === "TASK") return item.isOverdue ? "Overdue Task" : "Task Due";
-    return "Schedule";
+    if (item.type === "SCHEDULE") return "Schedule";
+    return item.isOverdue ? "Overdue Vendor Payment" : "Vendor Payment";
   };
 
   return (
@@ -264,7 +273,18 @@ export function CalendarView({ items, events }: CalendarViewProps) {
                 </span>
               </label>
 
-              {/* TODO: Phase 4 & Phase 6: Add vendor delivery dates and payment milestone deadlines here */}
+              <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={showVendorPayments}
+                  onChange={(e) => setShowVendorPayments(e.target.checked)}
+                  className="rounded text-amber-600 focus:ring-amber-500 h-3.5 w-3.5"
+                />
+                <span className="flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-amber-500 inline-block" />
+                  Vendor Payments
+                </span>
+              </label>
             </div>
           </div>
         </CardContent>

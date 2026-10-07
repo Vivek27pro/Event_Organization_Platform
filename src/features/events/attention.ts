@@ -7,6 +7,7 @@ export interface EventAttentionInput {
   meetingUrl?: string | null;
   description?: string | null;
   maxCapacity?: number | null;
+  totalBudgetPaise?: number | null;
 }
 
 export interface TaskAttentionInput {
@@ -32,6 +33,36 @@ export interface GuestAttentionInput {
   id: string;
   status: "INVITED" | "REGISTERED" | "CONFIRMED" | "DECLINED" | "ATTENDED" | "NO_SHOW" | string;
   partySize?: number;
+}
+
+export interface VendorAttentionInput {
+  id: string;
+  status: "POTENTIAL" | "CONTACTED" | "NEGOTIATING" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | string;
+  costPaise: number;
+  paidPaise: number;
+  paymentDueDate?: Date | string | null;
+  budgetCategory?: string | null;
+}
+
+export interface BudgetPlanAttentionInput {
+  category: string;
+  plannedPaise: number;
+}
+
+export interface ExpenseAttentionInput {
+  category: string;
+  amountPaise: number;
+}
+
+export interface AttentionContextParams {
+  event: EventAttentionInput;
+  tasks?: TaskAttentionInput[];
+  scheduleItems?: ScheduleAttentionInput[];
+  guests?: GuestAttentionInput[];
+  vendors?: VendorAttentionInput[];
+  budgetPlans?: BudgetPlanAttentionInput[];
+  expenses?: ExpenseAttentionInput[];
+  now?: Date;
 }
 
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
@@ -170,34 +201,77 @@ export function getDaysRemaining(
  * 8. PUBLISHED event starting in under 30 days with zero guests
  * 9. more than 50% of invited guests have not responded and the event starts in under 14 days
  * 10. headcount capacity warnings (>=90% info, >100% warning)
+ * 11. PUBLISHED event starting in under 30 days with no CONFIRMED vendor
+ * 12. vendor payment overdue
+ * 13. vendor payment due within 3 days
+ * 14. spent + committed > total budget
+ * 15. sum of category plans > total budget
+ * 16. no budget set on event starting in under 30 days
  */
 export function getEventAttentionItems(
-  event: EventAttentionInput,
-  tasks: TaskAttentionInput[],
+  eventOrParams: EventAttentionInput | AttentionContextParams,
+  tasksOrNow?: TaskAttentionInput[] | Date,
   scheduleOrNow?: ScheduleAttentionInput[] | Date,
   guestsOrMaybeNow?: GuestAttentionInput[] | Date,
+  vendorsOrMaybeNow?: VendorAttentionInput[] | Date,
+  budgetPlansOrMaybeNow?: BudgetPlanAttentionInput[] | Date,
+  expensesOrMaybeNow?: ExpenseAttentionInput[] | Date,
   maybeNow?: Date
 ): AttentionItem[] {
+  let event: EventAttentionInput;
+  let tasks: TaskAttentionInput[] = [];
   let scheduleItems: ScheduleAttentionInput[] = [];
   let guests: GuestAttentionInput[] | undefined = undefined;
+  let vendors: VendorAttentionInput[] | undefined = undefined;
+  let budgetPlans: BudgetPlanAttentionInput[] | undefined = undefined;
+  let expenses: ExpenseAttentionInput[] | undefined = undefined;
   let now: Date = new Date();
 
-  if (scheduleOrNow instanceof Date) {
-    now = scheduleOrNow;
-  } else if (Array.isArray(scheduleOrNow)) {
-    scheduleItems = scheduleOrNow;
-    if (guestsOrMaybeNow instanceof Date) {
-      now = guestsOrMaybeNow;
-    } else if (Array.isArray(guestsOrMaybeNow)) {
-      guests = guestsOrMaybeNow;
-      if (maybeNow instanceof Date) {
-        now = maybeNow;
+  if ("event" in eventOrParams && eventOrParams.event) {
+    const p = eventOrParams as AttentionContextParams;
+    event = p.event;
+    tasks = p.tasks || [];
+    scheduleItems = p.scheduleItems || [];
+    guests = p.guests;
+    vendors = p.vendors;
+    budgetPlans = p.budgetPlans;
+    expenses = p.expenses;
+    if (p.now) now = p.now;
+  } else {
+    event = eventOrParams as EventAttentionInput;
+    if (tasksOrNow instanceof Date) {
+      now = tasksOrNow;
+    } else if (Array.isArray(tasksOrNow)) {
+      tasks = tasksOrNow;
+      if (scheduleOrNow instanceof Date) {
+        now = scheduleOrNow;
+      } else if (Array.isArray(scheduleOrNow)) {
+        scheduleItems = scheduleOrNow;
+        if (guestsOrMaybeNow instanceof Date) {
+          now = guestsOrMaybeNow;
+        } else if (Array.isArray(guestsOrMaybeNow)) {
+          guests = guestsOrMaybeNow;
+          if (vendorsOrMaybeNow instanceof Date) {
+            now = vendorsOrMaybeNow;
+          } else if (Array.isArray(vendorsOrMaybeNow)) {
+            vendors = vendorsOrMaybeNow;
+            if (budgetPlansOrMaybeNow instanceof Date) {
+              now = budgetPlansOrMaybeNow;
+            } else if (Array.isArray(budgetPlansOrMaybeNow)) {
+              budgetPlans = budgetPlansOrMaybeNow;
+              if (expensesOrMaybeNow instanceof Date) {
+                now = expensesOrMaybeNow;
+              } else if (Array.isArray(expensesOrMaybeNow)) {
+                expenses = expensesOrMaybeNow;
+                if (maybeNow instanceof Date) {
+                  now = maybeNow;
+                }
+              }
+            }
+          }
+        }
       }
     }
-  } else if (guestsOrMaybeNow instanceof Date) {
-    now = guestsOrMaybeNow;
-  } else if (maybeNow instanceof Date) {
-    now = maybeNow;
   }
 
   const items: AttentionItem[] = [];
@@ -361,6 +435,143 @@ export function getEventAttentionItems(
         severity: "info",
         href: `/dashboard/events/${event.id}/guests`,
         linkText: "View Guests",
+      });
+    }
+  }
+
+  // Rule 11: PUBLISHED event starting in under 30 days with no CONFIRMED vendor
+  if (vendors !== undefined && event.status === "PUBLISHED" && event.startsAt) {
+    const startTime = new Date(event.startsAt).getTime();
+    const diff = startTime - now.getTime();
+    if (diff > 0 && diff < THIRTY_DAYS_MS) {
+      const hasConfirmedVendor = vendors.some(
+        (v) => v.status === "CONFIRMED" || v.status === "COMPLETED"
+      );
+      if (!hasConfirmedVendor) {
+        items.push({
+          id: "no_confirmed_vendors",
+          title: "No Confirmed Vendors",
+          message: "This event is published and starts in under 30 days, but has no confirmed vendors.",
+          severity: "warning",
+          href: `/dashboard/events/${event.id}/vendors`,
+          linkText: "Confirm Vendors",
+        });
+      }
+    }
+  }
+
+  // Rule 12: Vendor payment overdue (show the count)
+  if (vendors !== undefined && vendors.length > 0) {
+    const overdueVendors = vendors.filter((v) => {
+      if (v.status === "CANCELLED" || v.costPaise <= 0 || v.paidPaise >= v.costPaise || !v.paymentDueDate) {
+        return false;
+      }
+      return new Date(v.paymentDueDate).getTime() < now.getTime();
+    });
+
+    if (overdueVendors.length > 0) {
+      items.push({
+        id: "vendor_payments_overdue",
+        title: "Vendor Payment Overdue",
+        message: `${overdueVendors.length} vendor payment${overdueVendors.length > 1 ? "s are" : " is"} overdue.`,
+        severity: "warning",
+        href: `/dashboard/events/${event.id}/vendors`,
+        linkText: "View Vendors",
+      });
+    }
+  }
+
+  // Rule 13: Vendor payment due within 3 days
+  if (vendors !== undefined && vendors.length > 0) {
+    const dueSoonVendors = vendors.filter((v) => {
+      if (v.status === "CANCELLED" || v.costPaise <= 0 || v.paidPaise >= v.costPaise || !v.paymentDueDate) {
+        return false;
+      }
+      const dueTime = new Date(v.paymentDueDate).getTime();
+      return dueTime >= now.getTime() && dueTime <= now.getTime() + THREE_DAYS_MS;
+    });
+
+    if (dueSoonVendors.length > 0) {
+      items.push({
+        id: "vendor_payments_due_soon",
+        title: "Vendor Payment Due Soon",
+        message: `${dueSoonVendors.length} vendor payment${dueSoonVendors.length > 1 ? "s are" : " is"} due within the next 3 days.`,
+        severity: "info",
+        href: `/dashboard/events/${event.id}/vendors`,
+        linkText: "View Vendors",
+      });
+    }
+  }
+
+  // Rule 14: Spent + committed is more than the total budget (warning)
+  if (event.totalBudgetPaise && event.totalBudgetPaise > 0 && (vendors !== undefined || expenses !== undefined)) {
+    let spent = 0;
+    let committed = 0;
+
+    if (expenses) {
+      for (const e of expenses) {
+        spent += Math.max(0, e.amountPaise || 0);
+      }
+    }
+
+    if (vendors) {
+      for (const v of vendors) {
+        const cost = Math.max(0, v.costPaise || 0);
+        const paid = Math.max(0, v.paidPaise || 0);
+        if (v.status === "CANCELLED") {
+          if (paid > 0) spent += paid;
+        } else {
+          spent += paid;
+          if (v.status === "CONFIRMED" || v.status === "COMPLETED") {
+            committed += Math.max(0, cost - paid);
+          }
+        }
+      }
+    }
+
+    if (spent + committed > event.totalBudgetPaise) {
+      items.push({
+        id: "budget_exceeded",
+        title: "Budget Exceeded",
+        message: "Total spent and committed expenses exceed the allocated event budget.",
+        severity: "warning",
+        href: `/dashboard/events/${event.id}/budget`,
+        linkText: "Review Budget",
+      });
+    }
+  }
+
+  // Rule 15: Sum of category plans is more than the total budget (info)
+  if (event.totalBudgetPaise && event.totalBudgetPaise > 0 && budgetPlans !== undefined && budgetPlans.length > 0) {
+    const totalPlanned = budgetPlans.reduce((sum, p) => sum + Math.max(0, p.plannedPaise || 0), 0);
+    if (totalPlanned > event.totalBudgetPaise) {
+      items.push({
+        id: "plans_exceed_budget",
+        title: "Category Plans Exceed Budget",
+        message: "The sum of planned category budgets exceeds the total event budget.",
+        severity: "info",
+        href: `/dashboard/events/${event.id}/budget`,
+        linkText: "Adjust Plans",
+      });
+    }
+  }
+
+  // Rule 16: No budget set at all on an event starting in under 30 days (info)
+  if (
+    event.totalBudgetPaise !== undefined &&
+    (!event.totalBudgetPaise || event.totalBudgetPaise === 0) &&
+    event.startsAt
+  ) {
+    const startTime = new Date(event.startsAt).getTime();
+    const diff = startTime - now.getTime();
+    if (diff > 0 && diff < THIRTY_DAYS_MS) {
+      items.push({
+        id: "no_budget_set",
+        title: "No Budget Set",
+        message: "This event starts in under 30 days but has no total budget configured.",
+        severity: "info",
+        href: `/dashboard/events/${event.id}/budget`,
+        linkText: "Set Budget",
       });
     }
   }

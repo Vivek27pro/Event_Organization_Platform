@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, CheckSquare, CalendarDays, Users, Settings, ArrowLeft } from "lucide-react";
+import { LayoutDashboard, CheckSquare, CalendarDays, Users, Store, Wallet, Settings, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface WorkspaceTabsProps {
@@ -52,6 +52,18 @@ export function WorkspaceTabs({ eventId }: WorkspaceTabsProps) {
       href: `${baseUrl}/guests`,
       icon: Users,
       isActive: pathname.startsWith(`${baseUrl}/guests`),
+    },
+    {
+      name: "Vendors",
+      href: `${baseUrl}/vendors`,
+      icon: Store,
+      isActive: pathname.startsWith(`${baseUrl}/vendors`),
+    },
+    {
+      name: "Budget",
+      href: `${baseUrl}/budget`,
+      icon: Wallet,
+      isActive: pathname.startsWith(`${baseUrl}/budget`),
     },
     {
       name: "Settings",

@@ -22,6 +22,7 @@ export default async function MasterCalendarPage() {
       members: true,
       tasks: true,
       scheduleItems: true,
+      vendors: true,
     },
     orderBy: { startsAt: "asc" },
   });
@@ -32,6 +33,7 @@ export default async function MasterCalendarPage() {
 
     const canViewTasks = can(sessionUser, "task:read", evt);
     const canViewSchedule = can(sessionUser, "schedule:read", evt);
+    const canViewVendors = can(sessionUser, "vendor:read", evt);
 
     return {
       id: evt.id,
@@ -41,6 +43,7 @@ export default async function MasterCalendarPage() {
       userRole: role,
       tasks: canViewTasks ? evt.tasks : [],
       scheduleItems: canViewSchedule ? evt.scheduleItems : [],
+      vendors: canViewVendors ? evt.vendors : [],
     };
   });
 

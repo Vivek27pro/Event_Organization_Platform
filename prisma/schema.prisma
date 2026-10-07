@@ -82,6 +82,39 @@ enum GuestSource {
   RSVP_LINK
 }
 
+enum VendorServiceType {
+  PHOTOGRAPHY
+  CATERING
+  DECORATION
+  VENUE
+  DJ_MUSIC
+  SECURITY
+  TRANSPORT
+  PRINTING
+  EQUIPMENT
+  OTHER
+}
+
+enum VendorStatus {
+  POTENTIAL
+  CONTACTED
+  NEGOTIATING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum BudgetCategory {
+  VENUE
+  FOOD
+  DECORATION
+  ENTERTAINMENT
+  MARKETING
+  STAFF
+  TRANSPORT
+  OTHER
+}
+
 model User {
   id              String       @id @default(cuid())
   name            String?
@@ -102,6 +135,8 @@ model User {
   createdTasks         Task[]               @relation("CreatedTasks")
   createdScheduleItems ScheduleItem[]       @relation("CreatedScheduleItems")
   createdGuests        Guest[]              @relation("CreatedGuests")
+  createdVendors       Vendor[]             @relation("CreatedVendors")
+  createdExpenses      Expense[]            @relation("CreatedExpenses")
   auditLogs            AuditLog[]
 
   @@map("users")
@@ -185,6 +220,9 @@ model Event {
   tasks         Task[]
   scheduleItems ScheduleItem[]
   guests        Guest[]
+  vendors       Vendor[]
+  budgetPlans   BudgetPlan[]
+  expenses      Expense[]
 
   @@index([ownerId])
   @@index([categoryId])
@@ -297,5 +335,69 @@ model Guest {
   @@index([eventId, status])
   @@index([createdById])
   @@map("guests")
+}
+
+model Vendor {
+  id                 String            @id @default(cuid())
+  eventId            String            @map("event_id")
+  name               String
+  serviceType        VendorServiceType @map("service_type")
+  customServiceLabel String?           @map("custom_service_label")
+  contactName        String?           @map("contact_name")
+  email              String?
+  phone              String?
+  costPaise          Int               @default(0) @map("cost_paise")
+  paidPaise          Int               @default(0) @map("paid_paise")
+  paymentDueDate     DateTime?         @map("payment_due_date")
+  status             VendorStatus      @default(POTENTIAL)
+  budgetCategory     BudgetCategory?   @map("budget_category")
+  notes              String?           @db.Text
+  createdById        String?           @map("created_by_id")
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+
+  event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdBy User? @relation("CreatedVendors", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@index([eventId, status])
+  @@index([createdById])
+  @@map("vendors")
+}
+
+model BudgetPlan {
+  id           String         @id @default(cuid())
+  eventId      String         @map("event_id")
+  category     BudgetCategory
+  plannedPaise Int            @default(0) @map("planned_paise")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, category])
+  @@index([eventId])
+  @@map("budget_plans")
+}
+
+model Expense {
+  id          String         @id @default(cuid())
+  eventId     String         @map("event_id")
+  category    BudgetCategory
+  description String
+  amountPaise Int            @map("amount_paise")
+  spentOn     DateTime       @map("spent_on")
+  notes       String?        @db.Text
+  createdById String?        @map("created_by_id")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdBy User? @relation("CreatedExpenses", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@index([eventId, category])
+  @@index([createdById])
+  @@map("expenses")
 }
 

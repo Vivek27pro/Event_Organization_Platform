@@ -36,5 +36,12 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] Automated email reminders for unconfirmed guests (e.g. 7 days and 48 hours prior)
 - [ ] Guest grouping and table/seating assignment management (VIP, Family, Speakers)
 - [ ] Plus-one guest name collection and dietary preference questionnaires
+- [ ] Move money fields (`costPaise`, `paidPaise`, `amountPaise`, `plannedPaise`, `totalBudgetPaise`) from Int to BigInt
+- [ ] Vendor portal for external suppliers to submit quotes and review specifications
+- [ ] Automated payment overdue notifications and email reminders
+- [ ] Vendor contract and quote PDF document uploads (Phase 5 Documents)
+- [ ] Receipt image and invoice uploads attached to out-of-pocket expenses
+- [ ] CSV / Excel export for vendor roster and itemized budget breakdown
+- [ ] Multi-currency support with dynamic INR exchange conversion
 
 

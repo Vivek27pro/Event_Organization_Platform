@@ -5,12 +5,17 @@ import { prisma } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import {
   getDaysRemaining,
   calculateTaskStats,
   getEventAttentionItems,
 } from "@/features/events/attention";
 import { calculateGuestStats } from "@/features/guests/schemas";
+import {
+  calculateBudgetSummary,
+  formatINR,
+} from "@/features/vendors/schemas";
 import {
   Calendar,
   Clock,
@@ -20,6 +25,7 @@ import {
   Users,
   Ticket,
   Store,
+  Wallet,
   ArrowRight,
   ShieldAlert,
   Info,
@@ -46,7 +52,7 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
 
   const { event: basicEvent } = eventData;
 
-  // Fetch full event with tasks, category, scheduleItems, and guests
+  // Fetch full event with tasks, category, scheduleItems, guests, vendors, budgetPlans, and expenses
   const event = await prisma.event.findUnique({
     where: { id: basicEvent.id },
     include: {
@@ -58,6 +64,32 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
           id: true,
           status: true,
           partySize: true,
+        },
+      },
+      vendors: {
+        select: {
+          id: true,
+          name: true,
+          status: true,
+          costPaise: true,
+          paidPaise: true,
+          paymentDueDate: true,
+          budgetCategory: true,
+        },
+      },
+      budgetPlans: {
+        select: {
+          id: true,
+          category: true,
+          plannedPaise: true,
+        },
+      },
+      expenses: {
+        select: {
+          id: true,
+          category: true,
+          amountPaise: true,
+          spentOn: true,
         },
       },
       members: {
@@ -78,13 +110,26 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
   const daysInfo = getDaysRemaining(event.startsAt, event.endsAt, now);
   const taskStats = calculateTaskStats(event.tasks, now);
   const guestStats = calculateGuestStats(event.guests);
-  const attentionItems = getEventAttentionItems(
+  const budgetSummary = calculateBudgetSummary({
+    totalBudgetPaise: event.totalBudgetPaise,
+    budgetPlans: event.budgetPlans,
+    vendors: event.vendors,
+    expenses: event.expenses,
+  });
+  const confirmedVendorsCount = event.vendors.filter(
+    (v) => v.status === "CONFIRMED" || v.status === "COMPLETED"
+  ).length;
+
+  const attentionItems = getEventAttentionItems({
     event,
-    event.tasks,
-    event.scheduleItems,
-    event.guests,
-    now
-  );
+    tasks: event.tasks,
+    scheduleItems: event.scheduleItems,
+    guests: event.guests,
+    vendors: event.vendors,
+    budgetPlans: event.budgetPlans,
+    expenses: event.expenses,
+    now,
+  });
 
   const formattedDate = event.startsAt
     ? new Intl.DateTimeFormat("en-US", {
@@ -303,8 +348,8 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
       </Card>
 
       {/* Placeholder Cards: Registrations, Revenue, Confirmed Vendors */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Real Metric: Registrations & RSVPs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Metric 1: Registrations & RSVPs */}
         <Card className="border-border/80 bg-card/60 backdrop-blur-xs">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
@@ -330,7 +375,88 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
           </CardContent>
         </Card>
 
-        {/* Placeholder 2: Revenue */}
+        {/* Metric 2: Confirmed Vendors */}
+        <Card className="border-border/80 bg-card/60 backdrop-blur-xs">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                <Store className="h-4 w-4 text-primary" />
+                <span>Confirmed Vendors</span>
+              </CardTitle>
+              <Link
+                href={`/dashboard/events/${event.id}/vendors`}
+                className="text-xs text-primary hover:underline font-medium"
+              >
+                View all →
+              </Link>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-1">
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              {confirmedVendorsCount} confirmed of {event.vendors.length}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {event.vendors.filter((v) => v.status === "COMPLETED").length} completed · {event.vendors.filter((v) => v.status === "NEGOTIATING").length} negotiating
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Metric 3: Budget Card */}
+        <Card className="border-border/80 bg-card/60 backdrop-blur-xs">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                <Wallet className="h-4 w-4 text-primary" />
+                <span>Budget & Financials</span>
+              </CardTitle>
+              <Link
+                href={`/dashboard/events/${event.id}/budget`}
+                className="text-xs text-primary hover:underline font-medium"
+              >
+                View all →
+              </Link>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {(!event.totalBudgetPaise || event.totalBudgetPaise === 0) && budgetSummary.spentPaise === 0 ? (
+              <div className="space-y-1">
+                <div className="text-lg font-semibold text-muted-foreground">
+                  Not set up yet
+                </div>
+                <p className="text-xs text-muted-foreground/80">
+                  Set total budget and plans in Budget tab.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="text-xl font-bold tracking-tight text-foreground">
+                  {formatINR(budgetSummary.spentPaise + budgetSummary.committedPaise)} of {event.totalBudgetPaise ? formatINR(event.totalBudgetPaise) : "no cap"}
+                </div>
+                <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
+                  <div
+                    className={cn(
+                      "h-full rounded-full transition-all duration-300",
+                      budgetSummary.isOverBudget
+                        ? "bg-destructive"
+                        : budgetSummary.isNearLimit
+                        ? "bg-amber-500"
+                        : "bg-primary"
+                    )}
+                    style={{
+                      width: `${Math.min(100, Math.max(0, budgetSummary.percentUsed))}%`,
+                    }}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground flex items-center justify-between">
+                  <span>Spent: {formatINR(budgetSummary.spentPaise)}</span>
+                  <span>Rem: {formatINR(budgetSummary.remainingPaise)}</span>
+                </p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Metric 4: Ticket Revenue (Phase 6) */}
         <Card className="border-border/70 bg-card/40 border-dashed">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
@@ -349,29 +475,6 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
             </div>
             <p className="text-xs text-muted-foreground/80">
               Admission mode: {event.paymentType === "FREE" ? "Free admission" : "Paid ticketing"}
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* Placeholder 3: Confirmed Vendors */}
-        <Card className="border-border/70 bg-card/40 border-dashed">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Store className="h-4 w-4 text-muted-foreground" />
-                <span>Confirmed Vendors</span>
-              </CardTitle>
-              <Badge variant="outline" className="text-[10px] text-muted-foreground font-normal">
-                Phase 4
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-1">
-            <div className="text-lg font-semibold text-muted-foreground">
-              Not set up yet
-            </div>
-            <p className="text-xs text-muted-foreground/80">
-              Vendor procurement and agreements module arrives in Phase 4.
             </p>
           </CardContent>
         </Card>

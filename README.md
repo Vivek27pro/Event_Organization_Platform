@@ -71,8 +71,10 @@ npm run dev
 - Open [http://localhost:3000/dashboard/events/[id]/tasks](http://localhost:3000/dashboard/events/[id]/tasks) — Event Tasks tab (CRUD, filters, quick status updates).
 - Open [http://localhost:3000/dashboard/events/[id]/schedule](http://localhost:3000/dashboard/events/[id]/schedule) — Event Schedule / Agenda tab (grouped by day, bounds check).
 - Open [http://localhost:3000/dashboard/events/[id]/guests](http://localhost:3000/dashboard/events/[id]/guests) — Event Guests tab (guest list, CSV import, invite links, check-in).
+- Open [http://localhost:3000/dashboard/events/[id]/vendors](http://localhost:3000/dashboard/events/[id]/vendors) — Event Vendors tab (vendor pipeline, costs, dynamic payment status, overdue tracking).
+- Open [http://localhost:3000/dashboard/events/[id]/budget](http://localhost:3000/dashboard/events/[id]/budget) — Event Budget tab (total budget, category allocations, spent/committed/remaining, expenses log).
 - Open [http://localhost:3000/dashboard/events/[id]/settings](http://localhost:3000/dashboard/events/[id]/settings) — Event Settings & Lifecycle tab (including General RSVP link toggle & regeneration).
-- Open [http://localhost:3000/dashboard/calendar](http://localhost:3000/dashboard/calendar) — Master Calendar (Month Grid & List views across all user events).
+- Open [http://localhost:3000/dashboard/calendar](http://localhost:3000/dashboard/calendar) — Master Calendar (Month Grid & List views, includes vendor payment due milestones).
 - Open [http://localhost:3000/rsvp/[token]](http://localhost:3000/rsvp/[token]) — Public Personal RSVP page (confirm/decline with party size).
 - Open [http://localhost:3000/join/[token]](http://localhost:3000/join/[token]) — Public General Registration page (capacity-checked, updates existing emails).
 - Open [http://localhost:3000/profile](http://localhost:3000/profile) — view and edit profile name / change password.
@@ -112,6 +114,11 @@ npx tsx scripts/test-phase3b.ts
 Verify Phase 4A (Duplicate Email Rule, CSV Sanitization, Headcount Math, Capacity Blocking, Token Security, Attendance Check-in, Attention Rules 8-10):
 ```bash
 npx tsx scripts/test-phase4a.ts
+```
+
+Verify Phase 4B (Paise/INR Money Math, Vendor Payment Status, Budget Spent/Committed/Remaining, Role Access, Privacy AuditLogs, Attention Rules 11-16):
+```bash
+npx tsx scripts/test-phase4b.ts
 ```
 
 ### 7. (Optional) Prisma Studio

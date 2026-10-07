@@ -28,6 +28,15 @@ export type Action =
   | "guest:delete"
   | "guest:import"
   | "guest:invite"
+  | "vendor:create"
+  | "vendor:read"
+  | "vendor:update"
+  | "vendor:delete"
+  | "budget:read"
+  | "budget:update"
+  | "expense:create"
+  | "expense:update"
+  | "expense:delete"
   | (string & {});
 
 export interface UserPermissionContext {
@@ -176,6 +185,25 @@ export function can(
         eventRole === "OWNER" ||
         eventRole === "MANAGER" ||
         eventRole === "GUEST_MANAGER"
+      );
+    }
+
+    // Vendor and Budget management: OWNER, MANAGER, and FINANCE only
+    if (
+      action === "vendor:create" ||
+      action === "vendor:read" ||
+      action === "vendor:update" ||
+      action === "vendor:delete" ||
+      action === "budget:read" ||
+      action === "budget:update" ||
+      action === "expense:create" ||
+      action === "expense:update" ||
+      action === "expense:delete"
+    ) {
+      return (
+        eventRole === "OWNER" ||
+        eventRole === "MANAGER" ||
+        eventRole === "FINANCE"
       );
     }
 

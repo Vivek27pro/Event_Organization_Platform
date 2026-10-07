@@ -1,4 +1,6 @@
-export type CalendarItemType = "EVENT" | "TASK" | "SCHEDULE";
+import { formatINR } from "@/features/vendors/schemas";
+
+export type CalendarItemType = "EVENT" | "TASK" | "SCHEDULE" | "VENDOR_PAYMENT";
 
 export interface CalendarItem {
   id: string;
@@ -34,6 +36,14 @@ export interface EventWithCalendarRelations {
     location?: string | null;
     speaker?: string | null;
   }>;
+  vendors?: Array<{
+    id: string;
+    name: string;
+    costPaise: number;
+    paidPaise: number;
+    paymentDueDate: Date | string | null;
+    status: string;
+  }>;
 }
 
 /**
@@ -42,8 +52,7 @@ export interface EventWithCalendarRelations {
  * - Event start dates
  * - Task deadlines (for events where user has task:read access)
  * - Schedule items (for events where user is a member)
- *
- * TODO (Phase 4 & Phase 6): Add vendor delivery dates and payment milestone deadlines here.
+ * - Vendor payment due dates (for events where user has vendor access: OWNER, MANAGER, FINANCE)
  */
 export function buildCalendarItems(
   events: EventWithCalendarRelations[],
@@ -103,6 +112,41 @@ export function buildCalendarItems(
           speaker: item.speaker || null,
           href: `/dashboard/events/${evt.id}/schedule`,
         });
+      }
+    }
+
+    // 4. Vendor Payment Due Dates
+    // Only users with vendor access (OWNER, MANAGER, FINANCE) see them.
+    // Show nothing for fully paid or CANCELLED vendors.
+    const canSeeVendors =
+      evt.userRole === "OWNER" ||
+      evt.userRole === "MANAGER" ||
+      evt.userRole === "FINANCE";
+
+    if (canSeeVendors && evt.vendors && evt.vendors.length > 0) {
+      for (const vendor of evt.vendors) {
+        if (
+          vendor.paymentDueDate &&
+          vendor.status !== "CANCELLED" &&
+          vendor.costPaise > 0 &&
+          vendor.paidPaise < vendor.costPaise
+        ) {
+          const isOverdue =
+            new Date(vendor.paymentDueDate).getTime() < now.getTime();
+          const remainingPaise = vendor.costPaise - vendor.paidPaise;
+
+          items.push({
+            id: `vendor-${vendor.id}`,
+            title: `Payment: ${vendor.name} (${formatINR(remainingPaise)})`,
+            type: "VENDOR_PAYMENT",
+            date: vendor.paymentDueDate,
+            eventId: evt.id,
+            eventName: evt.name,
+            status: isOverdue ? "OVERDUE" : "DUE",
+            isOverdue,
+            href: `/dashboard/events/${evt.id}/vendors`,
+          });
+        }
       }
     }
   }
