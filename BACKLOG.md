@@ -65,6 +65,10 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] Public explore events index directory with filters and search
 - [ ] Direct event banner uploads to cloud storage (replacing URL stubs)
 - [ ] Temporary stock reservation locks for PENDING online payment orders (Phase 6B Razorpay)
-
-
-
+- [ ] Apple Wallet (.pkpass) and Google Wallet digital passes
+- [ ] .ics / iCalendar file download on ticket and order pages
+- [ ] Ticket transfer to another attendee with email verification
+- [ ] Banner image file upload directly to storage (replacing HTTPS image URL input)
+- [ ] Custom typography / font selection for event themes
+- [ ] Custom email HTML themes matching event branding
+- [ ] Native PDF generation library for downloadable print tickets

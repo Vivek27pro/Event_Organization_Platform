@@ -146,6 +146,11 @@ Verify Phase 6A (Ticket Creation, ₹1L Cap, 20-Order Concurrency Test, Shared C
 npx tsx scripts/test-phase6a.ts
 ```
 
+Verify Phase 6C (Server QR Generation, jsQR Decoding, Digital Ticket Page Security, Holder Name Edits, My Tickets Email Gate, Passwordless 30-min Lookup, WCAG AA Contrast Math, Attention Rule 25):
+```bash
+npx tsx scripts/test-phase6c.ts
+```
+
 ### 7. Storage Consistency Audit (Non-destructive)
 
 To inspect local disk storage against database records and report any untracked or missing files without deleting anything:
@@ -153,7 +158,14 @@ To inspect local disk storage against database records and report any untracked 
 npx tsx scripts/find-orphan-files.ts
 ```
 
-### 8. (Optional) Prisma Studio
+### 8. Expired Ticket Lookup Tokens Pruning
+
+To prune expired 30-minute attendee passwordless lookup tokens from the database:
+```bash
+npx tsx scripts/cleanup-lookup-tokens.ts
+```
+
+### 9. (Optional) Prisma Studio
 
 ```bash
 npx prisma studio

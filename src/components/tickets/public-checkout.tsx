@@ -365,6 +365,10 @@ export function PublicCheckout({
                   size="default"
                   disabled={isPending || totalSelectedTickets === 0}
                   className="gap-2 font-semibold shadow-xs"
+                  style={{
+                    backgroundColor: "var(--event-accent)",
+                    color: "var(--event-accent-foreground)",
+                  }}
                 >
                   {isPending ? (
                     <>

@@ -2,16 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { requireUser, requireEventOwner, can } from "@/lib/permissions";
+import { requireUser, requireEventOwner, requireEventMember, can } from "@/lib/permissions";
 import { logAuditEvent } from "@/lib/audit";
 import { storage } from "@/lib/storage";
 import {
   eventFormSchema,
   customCategorySchema,
   validateEventForPublishing,
+  UpdateEventCustomizationSchema,
   type EventFormInput,
+  type UpdateEventCustomizationInput,
 } from "./schemas";
 import { generatePublicSlug } from "@/features/tickets/validation";
+import { isValidHexColor } from "./customization";
 
 export interface ActionResult<T = unknown> {
   success: boolean;
@@ -504,5 +507,127 @@ export async function deleteEventAction(eventId: string): Promise<ActionResult> 
   return {
     success: true,
     message: "Draft event deleted successfully.",
+  };
+}
+
+/**
+ * Updates event visual customization (accentColor, themeMode, tagline, bannerUrl).
+ * Accessible strictly to OWNER and MANAGER roles.
+ * Generates an AuditLog entry listing modified field names only (never raw user content).
+ */
+export async function updateEventCustomizationAction(
+  input: UpdateEventCustomizationInput
+): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = UpdateEventCustomizationSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || "Invalid customization parameters",
+    };
+  }
+
+  const { event } = await requireEventMember(parsed.data.eventId, user.id);
+
+  if (!can(user, "event:customize", event)) {
+    return {
+      success: false,
+      error: "Unauthorized: only OWNER and MANAGER can customize event appearance.",
+    };
+  }
+
+  // Strict hex format validation
+  const cleanAccent = parsed.data.accentColor?.trim() || null;
+  if (cleanAccent && !isValidHexColor(cleanAccent)) {
+    return {
+      success: false,
+      error: "Accent color must be a valid 6-digit hex code in #RRGGBB format.",
+    };
+  }
+
+  const updated = await prisma.event.update({
+    where: { id: event.id },
+    data: {
+      accentColor: cleanAccent ? cleanAccent.toUpperCase() : null,
+      themeMode: parsed.data.themeMode,
+      tagline: parsed.data.tagline?.trim() || null,
+      bannerUrl: parsed.data.bannerUrl?.trim() || null,
+    },
+  });
+
+  // Track modified field names only per audit requirements
+  const modifiedFields: string[] = [];
+  if (event.accentColor !== updated.accentColor) modifiedFields.push("accentColor");
+  if (event.themeMode !== updated.themeMode) modifiedFields.push("themeMode");
+  if (event.tagline !== updated.tagline) modifiedFields.push("tagline");
+  if (event.bannerUrl !== updated.bannerUrl) modifiedFields.push("bannerUrl");
+
+  if (modifiedFields.length > 0) {
+    await logAuditEvent({
+      userId: user.id,
+      action: "EVENT_CUSTOMIZATION_UPDATED",
+      entityType: "EVENT",
+      entityId: event.id,
+      metadata: { modifiedFields },
+    });
+  }
+
+  revalidatePath(`/dashboard/events/${event.id}`);
+  revalidatePath(`/dashboard/events/${event.id}/settings`);
+  if (event.publicSlug) {
+    revalidatePath(`/e/${event.publicSlug}`);
+  }
+
+  return {
+    success: true,
+    message: "Event customization saved successfully.",
+    data: updated,
+  };
+}
+
+/**
+ * Resets event visual customization to default settings.
+ * Accessible strictly to OWNER and MANAGER roles.
+ */
+export async function resetEventCustomizationAction(
+  eventId: string
+): Promise<ActionResult> {
+  const user = await requireUser();
+  const { event } = await requireEventMember(eventId, user.id);
+
+  if (!can(user, "event:customize", event)) {
+    return {
+      success: false,
+      error: "Unauthorized: only OWNER and MANAGER can reset event customization.",
+    };
+  }
+
+  await prisma.event.update({
+    where: { id: event.id },
+    data: {
+      accentColor: null,
+      themeMode: "SYSTEM",
+      tagline: null,
+    },
+  });
+
+  await logAuditEvent({
+    userId: user.id,
+    action: "EVENT_CUSTOMIZATION_RESET",
+    entityType: "EVENT",
+    entityId: event.id,
+    metadata: { resetFields: ["accentColor", "themeMode", "tagline"] },
+  });
+
+  revalidatePath(`/dashboard/events/${event.id}`);
+  revalidatePath(`/dashboard/events/${event.id}/settings`);
+  if (event.publicSlug) {
+    revalidatePath(`/e/${event.publicSlug}`);
+  }
+
+  return {
+    success: true,
+    message: "Customization reset to platform defaults.",
   };
 }

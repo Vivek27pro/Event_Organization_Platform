@@ -66,6 +66,7 @@ export async function sendOrderConfirmationEmail(params: {
   eventName: string;
   rawToken: string;
   ticketCount: number;
+  ticketLinks?: Array<{ code: string; typeName?: string; holderName?: string }>;
 }): Promise<void> {
   const confirmationUrl = `${getAppBaseUrl()}/orders/${params.rawToken}`;
 
@@ -75,6 +76,33 @@ export async function sendOrderConfirmationEmail(params: {
   console.log(`Event:        ${params.eventName}`);
   console.log(`Tickets:      ${params.ticketCount}`);
   console.log(`Order Link:   ${confirmationUrl}`);
+  if (params.ticketLinks && params.ticketLinks.length > 0) {
+    console.log(`Ticket Passes:`);
+    params.ticketLinks.forEach((t, idx) => {
+      console.log(`  #${idx + 1}: ${getAppBaseUrl()}/t/${t.code} (${t.typeName || "Admission"} - ${t.holderName || "Attendee"})`);
+    });
+  }
+  console.log(`===========================================================\n`);
+}
+
+/**
+ * Sends/prints a ticket lookup link to console for passwordless attendee ticket retrieval.
+ */
+export async function sendTicketLookupEmail(params: {
+  email: string;
+  rawToken: string;
+  ticketCount?: number;
+}): Promise<void> {
+  const lookupUrl = `${getAppBaseUrl()}/my-tickets/${params.rawToken}`;
+
+  console.log(`\n================ [EMAIL: FIND MY TICKETS] ================`);
+  console.log(`To:          ${params.email}`);
+  console.log(`Action:      Access your event tickets`);
+  console.log(`Access Link: ${lookupUrl}`);
+  console.log(`Expires:     30 minutes`);
+  if (params.ticketCount !== undefined) {
+    console.log(`Tickets:     ${params.ticketCount} active tickets found`);
+  }
   console.log(`===========================================================\n`);
 }
 

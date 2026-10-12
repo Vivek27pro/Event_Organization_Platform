@@ -97,6 +97,14 @@ Decisions made when the brief was ambiguous or required engineering choices. Eac
 | 54 | In-memory sliding-window rate limiting & silent honeypot defense | Public event page `/e/[publicSlug]` is capped at 60 views/min/IP and checkout is capped at 10 requests/min/IP. The checkout form includes a hidden `honeypot` trap; bots filling this trap receive a 200 OK simulated response without DB writes or ticket issuance. |
 | 55 | Strict buyer personal data privacy | Attendee names, emails, and phone numbers are classified as PII. They are never written to `AuditLog.metadata` or console logs (outside of the simulated email dispatch log). Only ticket quantities and IDs are logged. |
 
+## Phase 6C — Digital Ticket QR, My Tickets & Event Customization
+| # | Decision | Reason |
+|---|----------|--------|
+| 56 | Server-side QR Code Generation with `qrcode` library | QR codes are generated strictly server-side using the battle-tested, zero-network `qrcode` library. Third-party QR APIs are prohibited to prevent external exposure of ticket codes, visitor IPs, or scanning patterns. The QR encodes exclusively the raw `Ticket.code` without buyer personal data or query parameters. |
+| 57 | Virtual Meeting Link Visibility Restricted to Ticket Holders | Virtual meeting URLs are never displayed on public event pages (`/e/[publicSlug]`). They are served exclusively on `/orders/[token]`, individual digital ticket passes (`/t/[code]`), and confirmed RSVP links (`/rsvp/[token]`), preventing URL scraping, unauthenticated entry, and meeting disruptions (Zoombombing). |
+| 58 | Passwordless Ticket Lookup with SHA-256 Hashed Expiring Tokens | The public `/my-tickets` lookup form returns an identical generic response regardless of whether orders exist. Valid lookups generate a 32-character URL-safe random token, store strictly its SHA-256 hash in `TicketLookupToken` with a 30-minute expiration window, and dispatch the link via simulated email. Expired tokens are pruned via `scripts/cleanup-lookup-tokens.ts`. |
+| 59 | Safe CSS Custom Variables & WCAG AA Contrast Evaluation | Event branding is constrained to strict `#RRGGBB` hex codes and theme mode enums applied via inline CSS custom variables (`--event-accent`, `--event-accent-foreground`), preventing arbitrary CSS or HTML injection attacks. A pure WCAG 2.1 relative luminance calculator evaluates contrast against white text; if contrast drops below 4.5:1, dark text (`#0F172A`) is automatically applied to maintain accessibility. |
+
 
 
 

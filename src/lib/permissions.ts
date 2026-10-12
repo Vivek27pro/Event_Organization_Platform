@@ -13,6 +13,7 @@ export type Action =
   | "event:delete"
   | "event:publish"
   | "event:cancel"
+  | "event:customize"
   | "task:create"
   | "task:read"
   | "task:update"
@@ -164,6 +165,11 @@ export function can(
     if (action === "event:delete") {
       const status = eventResource.status || eventResource.event?.status;
       return eventRole === "OWNER" && (!status || status === "DRAFT");
+    }
+
+    // Event customization: OWNER and MANAGER
+    if (action === "event:customize") {
+      return eventRole === "OWNER" || eventRole === "MANAGER";
     }
 
     // Task reading: All members

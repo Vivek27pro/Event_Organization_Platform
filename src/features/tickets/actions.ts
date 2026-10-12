@@ -1,25 +1,31 @@
 "use server";
 
+import crypto from "crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import { requireUser, requireEventMember, can } from "@/lib/permissions";
 import { logAuditEvent } from "@/lib/audit";
-import { checkRateLimit } from "@/lib/rate-limit";
-import { sendOrderConfirmationEmail } from "@/lib/email";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { sendOrderConfirmationEmail, sendTicketLookupEmail } from "@/lib/email";
 import {
   CreateTicketTypeSchema,
   UpdateTicketTypeSchema,
   CreateFreeOrderSchema,
   UpdateContactEmailSchema,
+  UpdateTicketHolderNameSchema,
+  RequestTicketLookupSchema,
   CreateTicketTypeInput,
   UpdateTicketTypeInput,
   CreateFreeOrderInput,
   UpdateContactEmailInput,
+  UpdateTicketHolderNameInput,
+  RequestTicketLookupInput,
 } from "./schemas";
 import {
   generateTicketCode,
   deriveOrderAccessToken,
+  hashOrderToken,
   computeEventOccupancy,
   isSaleWindowOpen,
   MAX_TICKETS_PER_ORDER,
@@ -477,7 +483,10 @@ export async function createFreeOrderAction(
         },
       });
 
+      const createdTickets: Array<{ code: string; typeName: string; holderName: string }> = [];
+
       for (const item of parsed.data.items) {
+        const tt = ticketTypes.find((t) => t.id === item.ticketTypeId)!;
         await tx.orderItem.create({
           data: {
             orderId: order.id,
@@ -488,15 +497,21 @@ export async function createFreeOrderAction(
         });
 
         for (let i = 0; i < item.quantity; i++) {
+          const code = generateTicketCode();
           await tx.ticket.create({
             data: {
               orderId: order.id,
               eventId: event.id,
               ticketTypeId: item.ticketTypeId,
               holderName: parsed.data.buyerName,
-              code: generateTicketCode(),
+              code,
               status: "VALID",
             },
+          });
+          createdTickets.push({
+            code,
+            typeName: tt.name,
+            holderName: parsed.data.buyerName,
           });
         }
       }
@@ -505,6 +520,7 @@ export async function createFreeOrderAction(
         order,
         token,
         eventName: event.name,
+        createdTickets,
       };
     });
 
@@ -515,6 +531,7 @@ export async function createFreeOrderAction(
       eventName: result.eventName,
       rawToken: result.token,
       ticketCount: totalRequestedTickets,
+      ticketLinks: result.createdTickets,
     });
 
     return {
@@ -527,4 +544,215 @@ export async function createFreeOrderAction(
     const message = err instanceof Error ? err.message : "Failed to complete ticket order";
     return { success: false, error: message };
   }
+}
+
+/**
+ * Updates attendee ticket holder name.
+ * Allowed strictly for VALID tickets before the event starts.
+ * Validated with Zod, rate-limited per IP, and writes nothing personal to AuditLog.
+ */
+export async function updateTicketHolderNameAction(input: UpdateTicketHolderNameInput) {
+  const parsed = UpdateTicketHolderNameSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || "Invalid holder name input",
+    };
+  }
+
+  let clientIp = "127.0.0.1";
+  try {
+    const reqHeaders = await headers();
+    clientIp = getClientIp(reqHeaders);
+  } catch {
+    clientIp = "127.0.0.1";
+  }
+
+  const rateLimit = checkRateLimit(`edit-holder:${clientIp}`, 15, 60_000);
+
+  if (!rateLimit.success) {
+    return {
+      success: false,
+      error: "Too many update requests. Please wait a minute before trying again.",
+    };
+  }
+
+  const tokenHash = hashOrderToken(parsed.data.orderToken.trim());
+  const order = await prisma.order.findUnique({
+    where: { accessTokenHash: tokenHash },
+    include: {
+      event: {
+        select: {
+          id: true,
+          startsAt: true,
+          status: true,
+        },
+      },
+      tickets: true,
+    },
+  });
+
+  if (!order) {
+    return {
+      success: false,
+      error: "Order not found or invalid access token.",
+    };
+  }
+
+  // Holder name can only be edited before event start time
+  if (order.event.startsAt && new Date(order.event.startsAt).getTime() <= Date.now()) {
+    return {
+      success: false,
+      error: "Cannot change ticket holder: the event has already started.",
+    };
+  }
+
+  const ticket = order.tickets.find((t) => t.id === parsed.data.ticketId);
+  if (!ticket) {
+    return {
+      success: false,
+      error: "Ticket not found in this order.",
+    };
+  }
+
+  if (ticket.status !== "VALID") {
+    return {
+      success: false,
+      error: `Cannot change holder name for a ${ticket.status.toLowerCase()} ticket.`,
+    };
+  }
+
+  const newHolderName = parsed.data.holderName.trim();
+
+  await prisma.ticket.update({
+    where: { id: ticket.id },
+    data: { holderName: newHolderName },
+  });
+
+  // Strict privacy rule: write NOTHING personal (no names/emails) to AuditLog
+  await logAuditEvent({
+    userId: null,
+    action: "TICKET_HOLDER_UPDATED",
+    entityType: "TICKET",
+    entityId: ticket.id,
+    metadata: {
+      eventId: order.eventId,
+      previousLength: ticket.holderName.length,
+      newLength: newHolderName.length,
+    },
+  });
+
+  try {
+    revalidatePath(`/orders/${parsed.data.orderToken}`);
+    revalidatePath(`/t/${ticket.code}`);
+  } catch {
+    // Ignored in test environments
+  }
+
+  return {
+    success: true,
+    message: "Ticket holder name updated successfully.",
+    updatedHolderName: newHolderName,
+  };
+}
+
+/**
+ * Public "Find my tickets" request flow.
+ * ALWAYS answers with the exact same generic message to prevent account enumeration.
+ * Strictly rate limited per IP and per email.
+ * If orders exist, creates a high-entropy 30-minute lookup token (storing only SHA-256 hash).
+ */
+export async function requestTicketLookupAction(
+  input: RequestTicketLookupInput
+): Promise<{ success: boolean; message?: string; error?: string }> {
+  const GENERIC_RESPONSE = {
+    success: true,
+    message: "If we found tickets for this email, we sent a link to view them.",
+  };
+
+  const parsed = RequestTicketLookupSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || "Please provide a valid email address.",
+    };
+  }
+
+  // Silent honeypot anti-abuse check
+  if (parsed.data.honeypot && parsed.data.honeypot.trim().length > 0) {
+    return GENERIC_RESPONSE;
+  }
+
+  let clientIp = "127.0.0.1";
+  try {
+    const reqHeaders = await headers();
+    clientIp = getClientIp(reqHeaders);
+  } catch {
+    clientIp = "127.0.0.1";
+  }
+
+  const normalizedEmail = parsed.data.email.trim().toLowerCase();
+
+  // Strict rate limiting: 5 requests per 10 minutes per IP and per email
+  const ipLimit = checkRateLimit(`lookup-ip:${clientIp}`, 5, 600_000);
+  const emailLimit = checkRateLimit(`lookup-email:${normalizedEmail}`, 5, 600_000);
+
+  if (!ipLimit.success || !emailLimit.success) {
+    return {
+      success: false,
+      error: "Too many lookup attempts. Please wait a few minutes before trying again.",
+    };
+  }
+
+  // Check if orders exist under this email (case-insensitive)
+  const orders = await prisma.order.findMany({
+    where: {
+      buyerEmail: { equals: normalizedEmail, mode: "insensitive" },
+    },
+    select: {
+      id: true,
+      _count: {
+        select: { tickets: true },
+      },
+    },
+  });
+
+  if (orders.length > 0) {
+    // Generate secure 32+ URL-safe token (24 bytes base64url = 32 chars)
+    const rawToken = crypto.randomBytes(24).toString("base64url");
+    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes
+
+    await prisma.ticketLookupToken.create({
+      data: {
+        emailNormalized: normalizedEmail,
+        tokenHash,
+        expiresAt,
+      },
+    });
+
+    const totalTickets = orders.reduce((sum, o) => sum + o._count.tickets, 0);
+
+    // Send email (console simulation only; never logs PII to DB audit logs)
+    await sendTicketLookupEmail({
+      email: parsed.data.email.trim(),
+      rawToken,
+      ticketCount: totalTickets,
+    });
+  }
+
+  return GENERIC_RESPONSE;
+}
+
+/**
+ * Utility function to prune expired ticket lookup tokens.
+ */
+export async function cleanupExpiredTicketLookupTokens(): Promise<{ deletedCount: number }> {
+  const result = await prisma.ticketLookupToken.deleteMany({
+    where: {
+      expiresAt: { lt: new Date() },
+    },
+  });
+  return { deletedCount: result.count };
 }

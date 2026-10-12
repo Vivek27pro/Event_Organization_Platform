@@ -11,6 +11,7 @@ export interface EventAttentionInput {
   maxCapacity?: number | null;
   totalBudgetPaise?: number | null;
   paymentType?: "FREE" | "PAID" | string;
+  bannerUrl?: string | null;
 }
 
 export interface TaskAttentionInput {
@@ -788,6 +789,21 @@ export function getEventAttentionItems(
         linkText: "Extend Sales",
       });
     }
+  }
+
+  // Rule 25: PUBLISHED event with no banner URL set (info)
+  if (
+    event.status === "PUBLISHED" &&
+    (!event.bannerUrl || event.bannerUrl.trim().length === 0)
+  ) {
+    items.push({
+      id: "published_event_no_banner",
+      title: "No Event Banner Image",
+      message: "This published event does not have a banner image set. A banner helps make your public page more engaging.",
+      severity: "info",
+      href: `/dashboard/events/${event.id}/settings`,
+      linkText: "Add Banner",
+    });
   }
 
   return items;

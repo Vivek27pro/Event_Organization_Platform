@@ -4,6 +4,38 @@ export const EventModeEnum = z.enum(["IN_PERSON", "ONLINE", "HYBRID"]);
 export const EventVisibilityEnum = z.enum(["PUBLIC", "PRIVATE", "INVITE_ONLY"]);
 export const PaymentTypeEnum = z.enum(["FREE", "PAID"]);
 export const EventStatusEnum = z.enum(["DRAFT", "PUBLISHED", "COMPLETED", "CANCELLED"]);
+export const ThemeModeEnum = z.enum(["LIGHT", "DARK", "SYSTEM"]);
+
+export const UpdateEventCustomizationSchema = z.object({
+  eventId: z.string().min(1, "Event ID is required"),
+  accentColor: z
+    .string()
+    .trim()
+    .regex(/^#[0-9A-Fa-f]{6}$/, "Accent color must be in #RRGGBB format")
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  themeMode: ThemeModeEnum.default("SYSTEM"),
+  tagline: z
+    .string()
+    .trim()
+    .max(120, "Tagline must be 120 characters or less")
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  bannerUrl: z
+    .string()
+    .trim()
+    .url("Banner URL must be a valid URL")
+    .refine((url) => !url || url.startsWith("https://"), {
+      message: "Banner URL must use secure https:// protocol",
+    })
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+});
+
+export type UpdateEventCustomizationInput = z.infer<typeof UpdateEventCustomizationSchema>;
 
 export const customCategorySchema = z.object({
   name: z

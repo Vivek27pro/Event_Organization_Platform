@@ -3,6 +3,7 @@ import { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { PublicCheckout, PublicTicketTypeInfo } from "@/components/tickets/public-checkout";
 import { isSaleWindowOpen } from "@/features/tickets/validation";
+import { evaluateAccentContrast } from "@/features/events/customization";
 import {
   Calendar,
   MapPin,
@@ -66,6 +67,9 @@ export default async function PublicEventPage({ params }: PublicEventPageProps) 
       address: true,
       bannerUrl: true,
       contactEmail: true,
+      accentColor: true,
+      themeMode: true,
+      tagline: true,
       category: { select: { name: true } },
       owner: { select: { name: true } },
       scheduleItems: {
@@ -195,8 +199,25 @@ export default async function PublicEventPage({ params }: PublicEventPageProps) 
       })
     : null;
 
+  const accentColor = event.accentColor || "#4F46E5";
+  const contrast = evaluateAccentContrast(accentColor);
+  const themeModeClass =
+    event.themeMode === "DARK"
+      ? "dark"
+      : event.themeMode === "LIGHT"
+      ? "light"
+      : "";
+
   return (
-    <div className="min-h-screen bg-background text-foreground py-8 px-4 sm:px-6">
+    <div
+      className={`min-h-screen bg-background text-foreground py-8 px-4 sm:px-6 ${themeModeClass}`}
+      style={
+        {
+          "--event-accent": accentColor,
+          "--event-accent-foreground": contrast.recommendedTextColor,
+        } as React.CSSProperties
+      }
+    >
       <div className="max-w-4xl mx-auto space-y-8">
         {/* Banner image (https only, no-referrer policy) */}
         {safeBannerUrl && (
@@ -237,6 +258,12 @@ export default async function PublicEventPage({ params }: PublicEventPageProps) 
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
             {event.name}
           </h1>
+
+          {event.tagline && (
+            <p className="text-base sm:text-lg text-muted-foreground font-medium">
+              {event.tagline}
+            </p>
+          )}
 
           {/* Quick Date, Location, and Organizer Meta */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-2 text-xs sm:text-sm text-muted-foreground border-y border-border py-4">

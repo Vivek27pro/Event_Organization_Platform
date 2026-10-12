@@ -11,22 +11,25 @@
 - **Phase 5A — Custom Forms**: Custom form builder with 10 field types, 3 built-in templates, live preview, URL-safe cryptographically secure public ID, public submission page (`/f/[publicId]`) with rate limiting and silent honeypot anti-abuse, response viewer with submitted time and fields snapshot preservation, Control Center metrics card, attention rules (17 & 18), and strict PII protection in audit logs.
 - **Phase 5B — Documents & Attachments**: Secure document center with StorageProvider architecture outside web root (`STORAGE_DIR`), magic-byte content validation, traversal-safe 32-hex keys, 10MB/50-file/200MB limits, authenticated stream downloads, generic 404 for unauthorized requests, orphan audit script, vendor document count resolution, Control Center metrics, attention rules (19 & 20), and strict role gates (FINANCE restricted to contracts/invoices).
 - **Phase 6A — Ticket Types, Public Event Page & Free Registration**: Ticket type management (free & paid preview with integer paise and ₹1L max), public event page (`/e/[publicSlug]`) with schedule & organizer contact, public free checkout with anti-spam honeypot and rate limiting, deterministic idempotent order access token derivation, confirmation page (`/orders/[token]`) with online meeting link protection, strict parameterized `SELECT ... FOR UPDATE` row locks preventing overselling, shared capacity calculation between guests and tickets, attention rules 21-24, and strict buyer PII protection.
+- **Phase 6C — Digital Ticket QR, My Tickets & Event Customization**: Digital ticket page (`/t/[code]`) with server-side QR generation (`qrcode`), print-friendly styles, generic 404 security view, meeting link protection, and status handling (`VALID`, `USED`, `CANCELLED`); order page ticket pass list with pre-event attendee holder name editing; My Tickets dashboard (`/dashboard/my-tickets`) with email verification gate; passwordless lookup flow (`/my-tickets`) with 30-minute expiring hashed tokens (`TicketLookupToken`); event theme & visual customization (accent colors, 6 swatches, theme mode, tagline, banner URL) with WCAG 2.1 AA 4.5:1 contrast calculations and safe CSS custom variables; Attention Rule 25 (published event without banner); and token pruning script (`scripts/cleanup-lookup-tokens.ts`).
 
 ## Current Phase
-- **Phase 6C — Digital Ticket QR, My Tickets & Event Customization (In Progress)**: Digital ticket page (`/t/[code]`), server-generated QR codes, order page ticket management, holder name editing, My Tickets dashboard & email lookup token flow, event theme & accent customization with accessible contrast calculation, attention rules, and test suite.
+- **Phase 7A — Team Invites & QR Check-in**: (IN PROGRESS — Event team member email invitation with roles, unified permission matrix refactor, door check-in scanner with camera QR detector and manual entry, single-winner conditional check-in write, guest list check-in, recent check-ins & undo check-in, check-in metrics card & attention rules).
 
 ## Roadmap Note
 - **Phase 4A**: Guests & RSVP (Completed)
 - **Phase 4B**: Vendors & Budget Tracking (Completed)
 - **Phase 5A**: Custom Forms (Completed)
 - **Phase 5B**: Documents & Attachments (Completed)
-- **Phase 6**: Attendee Tickets & Registration Payments
+- **Phase 6**: Attendee Tickets & Registration
   - **Phase 6A**: Ticket Types, Public Event Page & FREE Registration (Completed)
-  - **Phase 6C**: Digital Ticket QR, My Tickets Page & Event Page Customization (In Progress)
-- **Phase 7**: Check-in Scanning & Attendee Experience
+  - **Phase 6C**: Digital Ticket QR, My Tickets Page & Event Page Customization (Completed)
+- **Phase 7**: Team Management & Attendee Check-in
+  - **Phase 7A**: Team Invites & QR Check-in (In Progress)
+  - **Phase 7B**: Notifications & Analytics (Next)
 - **Phase 8**: Public Event Discovery
 - **Phase 9**: AI Co-Pilot & Automation
-- **Phase 6B (Postponed)**: Razorpay Test Payments (postponed until Razorpay account is ready; paid tickets remain blocked at checkout with "Online payment coming soon")
+- **Phase 6B (Postponed)**: Razorpay Test Payments (postponed until Razorpay account exists; paid tickets remain blocked at checkout with "Online payment coming soon")
 
 ## Known Issues
 _(none)_

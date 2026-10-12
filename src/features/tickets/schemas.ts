@@ -173,7 +173,31 @@ export const UpdateContactEmailSchema = z.object({
     .nullable(),
 });
 
+export const UpdateTicketHolderNameSchema = z.object({
+  orderToken: z.string().min(16, "Invalid order access token"),
+  ticketId: z.string().min(1, "Ticket ID is required"),
+  holderName: z
+    .string()
+    .trim()
+    .min(1, "Holder name cannot be empty")
+    .max(80, "Holder name must be 80 characters or less")
+    .refine((val) => !/[<>]/.test(val), {
+      message: "Holder name must be plain text without HTML characters",
+    }),
+});
+
+export const RequestTicketLookupSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email("Please provide a valid email address")
+    .max(120, "Email must be 120 characters or less"),
+  honeypot: z.string().optional(),
+});
+
 export type CreateTicketTypeInput = z.infer<typeof CreateTicketTypeSchema>;
 export type UpdateTicketTypeInput = z.infer<typeof UpdateTicketTypeSchema>;
 export type CreateFreeOrderInput = z.infer<typeof CreateFreeOrderSchema>;
 export type UpdateContactEmailInput = z.infer<typeof UpdateContactEmailSchema>;
+export type UpdateTicketHolderNameInput = z.infer<typeof UpdateTicketHolderNameSchema>;
+export type RequestTicketLookupInput = z.infer<typeof RequestTicketLookupSchema>;

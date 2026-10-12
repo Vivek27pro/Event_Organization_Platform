@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { hashOrderToken, formatTicketPrice } from "@/features/tickets/validation";
+import { evaluateAccentContrast } from "@/features/events/customization";
+import { OrderTicketsList } from "@/components/tickets/order-tickets-list";
 import {
   CheckCircle2,
   Calendar,
@@ -17,6 +19,11 @@ import { Button } from "@/components/ui/button";
 
 interface OrderConfirmationPageProps {
   params: Promise<{ token: string }>;
+}
+
+function checkEventStarted(startsAt: Date | string | null | undefined): boolean {
+  if (!startsAt) return false;
+  return new Date(startsAt).getTime() <= Date.now();
 }
 
 export default async function OrderConfirmationPage({
@@ -45,6 +52,8 @@ export default async function OrderConfirmationPage({
           address: true,
           meetingUrl: true,
           publicSlug: true,
+          accentColor: true,
+          themeMode: true,
         },
       },
       orderItems: {
@@ -56,6 +65,19 @@ export default async function OrderConfirmationPage({
               description: true,
             },
           },
+        },
+      },
+      tickets: {
+        include: {
+          ticketType: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+        },
+        orderBy: {
+          createdAt: "asc",
         },
       },
       _count: {
@@ -84,8 +106,25 @@ export default async function OrderConfirmationPage({
       })
     : "Date TBD";
 
+  const accentColor = event.accentColor || "#4F46E5";
+  const contrast = evaluateAccentContrast(accentColor);
+  const themeModeClass =
+    event.themeMode === "DARK"
+      ? "dark"
+      : event.themeMode === "LIGHT"
+      ? "light"
+      : "";
+
   return (
-    <div className="min-h-screen bg-background text-foreground py-12 px-4 sm:px-6">
+    <div
+      className={`min-h-screen bg-background text-foreground py-12 px-4 sm:px-6 ${themeModeClass}`}
+      style={
+        {
+          "--event-accent": accentColor,
+          "--event-accent-foreground": contrast.recommendedTextColor,
+        } as React.CSSProperties
+      }
+    >
       <div className="max-w-2xl mx-auto space-y-6">
         {/* Success Header Banner */}
         <div className="text-center space-y-3 pb-2">
@@ -105,6 +144,26 @@ export default async function OrderConfirmationPage({
             <code className="font-mono text-foreground font-semibold">{order.id}</code>
           </div>
         </div>
+
+        {/* Tickets & Passes Card (Phase 6C) */}
+        <Card className="border-border/80 bg-card/60 backdrop-blur-xs shadow-sm">
+          <CardHeader className="pb-3 border-b border-border/60">
+            <CardTitle className="text-base flex items-center gap-2">
+              <QrCode className="h-4 w-4 text-primary" />
+              <span>Your Digital Tickets & Passes</span>
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Access individual passes with entry QR codes below. You can update the holder name until the event starts.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-4">
+            <OrderTicketsList
+              orderToken={token.trim()}
+              tickets={order.tickets}
+              isEventStarted={checkEventStarted(event.startsAt)}
+            />
+          </CardContent>
+        </Card>
 
         {/* Event Details Card */}
         <Card className="border-border/80 bg-card/60 backdrop-blur-xs">
@@ -192,7 +251,7 @@ export default async function OrderConfirmationPage({
           <CardHeader className="pb-3 border-b border-border/60">
             <CardTitle className="text-base flex items-center gap-2">
               <Ticket className="h-4 w-4 text-primary" />
-              <span>Tickets Summary</span>
+              <span>Order Summary</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-4 space-y-4">
@@ -220,20 +279,8 @@ export default async function OrderConfirmationPage({
             </div>
 
             <div className="pt-3 border-t border-border flex items-center justify-between text-sm font-bold">
-              <span>Total Paid</span>
+              <span>Total Amount</span>
               <span className="text-primary">{formatTicketPrice(order.totalPaise)}</span>
-            </div>
-
-            {/* Note about QR codes arriving in future Phase 6C */}
-            <div className="p-3 rounded-lg bg-muted/60 border border-border text-xs text-muted-foreground flex items-start gap-2.5">
-              <QrCode className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-              <div>
-                <p className="font-medium text-foreground">Digital Ticket QR Passes</p>
-                <p>
-                  Digital QR codes and mobile entry passes will be available in an upcoming platform update (Phase 6C).
-                  Your registration is confirmed and saved under your email.
-                </p>
-              </div>
             </div>
           </CardContent>
         </Card>

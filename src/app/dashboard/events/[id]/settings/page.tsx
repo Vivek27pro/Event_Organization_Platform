@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { EventActionButtons } from "@/components/events/event-action-buttons";
 import { RsvpSettingsCard } from "@/components/events/rsvp-settings-card";
 import { PublicPageSettingsCard } from "@/components/events/public-page-settings-card";
+import { EventCustomizationCard } from "@/components/events/event-customization-card";
 import {
   Settings,
   Edit3,
@@ -136,6 +137,17 @@ export default async function EventSettingsPage({ params }: EventSettingsPagePro
         publicSlug={event.publicSlug}
         initialContactEmail={event.contactEmail}
         eventStatus={event.status}
+      />
+
+      {/* Visual Customization & Branding (Phase 6C) */}
+      <EventCustomizationCard
+        eventId={event.id}
+        isOwnerOrManager={isOwner || role === "MANAGER"}
+        eventName={event.name}
+        initialAccentColor={event.accentColor}
+        initialThemeMode={event.themeMode}
+        initialTagline={event.tagline}
+        initialBannerUrl={event.bannerUrl}
       />
 
       {/* Public RSVP & Registration Settings */}

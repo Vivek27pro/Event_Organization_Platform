@@ -33,6 +33,8 @@ export default async function JoinPage({ params }: JoinPageProps) {
       maxCapacity: true,
       status: true,
       rsvpEnabled: true,
+      accentColor: true,
+      themeMode: true,
       guests: {
         where: {
           status: { in: [GuestStatus.CONFIRMED, GuestStatus.REGISTERED, GuestStatus.ATTENDED] },
@@ -69,8 +71,23 @@ export default async function JoinPage({ params }: JoinPageProps) {
   const currentHeadcount = event.guests.reduce((sum, g) => sum + (g.partySize || 1), 0);
   const isFull = event.maxCapacity ? currentHeadcount >= event.maxCapacity : false;
 
+  const accentColor = event.accentColor || "#4F46E5";
+  const themeModeClass =
+    event.themeMode === "DARK"
+      ? "dark"
+      : event.themeMode === "LIGHT"
+      ? "light"
+      : "";
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-radial from-card/80 to-background">
+    <div
+      className={`min-h-screen flex items-center justify-center p-4 sm:p-6 bg-radial from-card/80 to-background ${themeModeClass}`}
+      style={
+        {
+          "--event-accent": accentColor,
+        } as React.CSSProperties
+      }
+    >
       <JoinForm
         token={token}
         eventName={event.name}

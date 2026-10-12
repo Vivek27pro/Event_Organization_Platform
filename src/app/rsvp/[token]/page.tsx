@@ -38,6 +38,8 @@ export default async function RsvpPage({ params }: RsvpPageProps) {
           address: true,
           meetingUrl: true,
           status: true,
+          accentColor: true,
+          themeMode: true,
         },
       },
     },
@@ -67,9 +69,23 @@ export default async function RsvpPage({ params }: RsvpPageProps) {
   }
 
   const { event } = guest;
+  const accentColor = event.accentColor || "#4F46E5";
+  const themeModeClass =
+    event.themeMode === "DARK"
+      ? "dark"
+      : event.themeMode === "LIGHT"
+      ? "light"
+      : "";
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-radial from-card/80 to-background">
+    <div
+      className={`min-h-screen flex items-center justify-center p-4 sm:p-6 bg-radial from-card/80 to-background ${themeModeClass}`}
+      style={
+        {
+          "--event-accent": accentColor,
+        } as React.CSSProperties
+      }
+    >
       <RsvpPersonalForm
         token={token}
         guestName={guest.name}
