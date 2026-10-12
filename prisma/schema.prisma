@@ -158,6 +158,13 @@ enum TicketStatus {
   USED
 }
 
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
 model User {
   id              String       @id @default(cuid())
   name            String?
@@ -570,16 +577,19 @@ model Order {
   totalPaise      Int         @map("total_paise")
   idempotencyKey  String      @unique @map("idempotency_key")
   accessTokenHash String      @unique @map("access_token_hash")
+  expiresAt       DateTime?   @map("expires_at")
   createdAt       DateTime    @default(now()) @map("created_at")
   updatedAt       DateTime    @updatedAt @map("updated_at")
 
   event      Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
   orderItems OrderItem[]
   tickets    Ticket[]
+  payments   Payment[]
 
   @@index([eventId])
   @@index([buyerEmail])
   @@index([status])
+  @@index([expiresAt])
   @@map("orders")
 }
 
@@ -621,5 +631,43 @@ model Ticket {
   @@index([status])
   @@map("tickets")
 }
+
+model Payment {
+  id                String        @id @default(cuid())
+  orderId           String        @map("order_id")
+  provider          String
+  providerOrderId   String        @unique @map("provider_order_id")
+  providerPaymentId String?       @unique @map("provider_payment_id")
+  amountPaise       Int           @map("amount_paise")
+  currency          String        @default("INR")
+  status            PaymentStatus @default(PENDING)
+  method            String?
+  failureReason     String?       @map("failure_reason") @db.VarChar(255)
+  refundRequired    Boolean       @default(false) @map("refund_required")
+  refundedAt        DateTime?     @map("refunded_at")
+  paidAt            DateTime?     @map("paid_at")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([status])
+  @@map("payments")
+}
+
+model WebhookEvent {
+  id              String   @id @default(cuid())
+  provider        String
+  providerEventId String   @unique @map("provider_event_id")
+  eventType       String   @map("event_type")
+  processedAt     DateTime @default(now()) @map("processed_at")
+  outcome         String   @db.VarChar(100)
+
+  @@index([provider])
+  @@index([eventType])
+  @@map("webhook_events")
+}
+
 
 

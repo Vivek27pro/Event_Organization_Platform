@@ -13,7 +13,7 @@
 - **Phase 6A — Ticket Types, Public Event Page & Free Registration**: Ticket type management (free & paid preview with integer paise and ₹1L max), public event page (`/e/[publicSlug]`) with schedule & organizer contact, public free checkout with anti-spam honeypot and rate limiting, deterministic idempotent order access token derivation, confirmation page (`/orders/[token]`) with online meeting link protection, strict parameterized `SELECT ... FOR UPDATE` row locks preventing overselling, shared capacity calculation between guests and tickets, attention rules 21-24, and strict buyer PII protection.
 
 ## Current Phase
-- **Phase 6B — Razorpay Test Payments**: (Next pending phase — paid checkout, webhook verification, pending stock reservations, payment failures)
+- **Phase 6C — Digital Ticket QR, My Tickets & Event Customization (In Progress)**: Digital ticket page (`/t/[code]`), server-generated QR codes, order page ticket management, holder name editing, My Tickets dashboard & email lookup token flow, event theme & accent customization with accessible contrast calculation, attention rules, and test suite.
 
 ## Roadmap Note
 - **Phase 4A**: Guests & RSVP (Completed)
@@ -22,10 +22,11 @@
 - **Phase 5B**: Documents & Attachments (Completed)
 - **Phase 6**: Attendee Tickets & Registration Payments
   - **Phase 6A**: Ticket Types, Public Event Page & FREE Registration (Completed)
-  - **Phase 6B**: Razorpay Test Payments (Next)
-  - **Phase 6C**: Digital Ticket QR, My Tickets Page & Event Page Customization
-- **Phase 7**: Public Event Discovery & Attendee Experience
-- **Phase 8**: AI Co-Pilot & Automation
+  - **Phase 6C**: Digital Ticket QR, My Tickets Page & Event Page Customization (In Progress)
+- **Phase 7**: Check-in Scanning & Attendee Experience
+- **Phase 8**: Public Event Discovery
+- **Phase 9**: AI Co-Pilot & Automation
+- **Phase 6B (Postponed)**: Razorpay Test Payments (postponed until Razorpay account is ready; paid tickets remain blocked at checkout with "Online payment coming soon")
 
 ## Known Issues
 _(none)_
