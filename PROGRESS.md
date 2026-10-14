@@ -14,22 +14,22 @@
 - **Phase 6C — Digital Ticket QR, My Tickets & Event Customization**: Digital ticket page (`/t/[code]`) with server-side QR generation (`qrcode`), print-friendly styles, generic 404 security view, meeting link protection, and status handling (`VALID`, `USED`, `CANCELLED`); order page ticket pass list with pre-event attendee holder name editing; My Tickets dashboard (`/dashboard/my-tickets`) with email verification gate; passwordless lookup flow (`/my-tickets`) with 30-minute expiring hashed tokens (`TicketLookupToken`); event theme & visual customization (accent colors, 6 swatches, theme mode, tagline, banner URL) with WCAG 2.1 AA 4.5:1 contrast calculations and safe CSS custom variables; Attention Rule 25 (published event without banner); and token pruning script (`scripts/cleanup-lookup-tokens.ts`).
 
 ## Current Phase
-- **Phase 7A — Team Invites & QR Check-in**: (IN PROGRESS — Event team member email invitation with roles, unified permission matrix refactor, door check-in scanner with camera QR detector and manual entry, single-winner conditional check-in write, guest list check-in, recent check-ins & undo check-in, check-in metrics card & attention rules).
+- **Phase 7A — Team Invites & QR Ticket Check-in**: (In progress — team invitations via email links, role management, unified permission matrix, gatekeeper check-in UI with camera QR scanner & manual code entry, attendee guest-list check-in, undo check-in).
 
 ## Roadmap Note
 - **Phase 4A**: Guests & RSVP (Completed)
 - **Phase 4B**: Vendors & Budget Tracking (Completed)
 - **Phase 5A**: Custom Forms (Completed)
 - **Phase 5B**: Documents & Attachments (Completed)
-- **Phase 6**: Attendee Tickets & Registration
+- **Phase 6**: Attendee Tickets & Registration Payments
   - **Phase 6A**: Ticket Types, Public Event Page & FREE Registration (Completed)
   - **Phase 6C**: Digital Ticket QR, My Tickets Page & Event Page Customization (Completed)
-- **Phase 7**: Team Management & Attendee Check-in
-  - **Phase 7A**: Team Invites & QR Check-in (In Progress)
+- **Phase 7**: Event Operations & Attendee Experience
+  - **Phase 7A**: Team Invites, Unified Permissions & QR Ticket Check-in (In Progress)
   - **Phase 7B**: Notifications & Analytics (Next)
 - **Phase 8**: Public Event Discovery
 - **Phase 9**: AI Co-Pilot & Automation
-- **Phase 6B (Postponed)**: Razorpay Test Payments (postponed until Razorpay account exists; paid tickets remain blocked at checkout with "Online payment coming soon")
+- **Phase 6B (Postponed)**: Razorpay Test Payments (postponed until Razorpay account is ready; paid tickets remain blocked at checkout with "Online payment coming soon")
 
 ## Known Issues
 _(none)_
