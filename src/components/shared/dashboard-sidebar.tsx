@@ -7,12 +7,14 @@ import {
   LogOut,
   CalendarCheck2,
   Ticket,
+  Bell,
 } from "lucide-react";
 import { logoutAction } from "@/features/auth/actions";
 import { auth } from "@/auth";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 
 interface DashboardSidebarProps {
-  activeTab?: "dashboard" | "events" | "calendar" | "my-tickets" | "profile";
+  activeTab?: "dashboard" | "events" | "calendar" | "my-tickets" | "notifications" | "profile";
 }
 
 export async function DashboardSidebar({ activeTab }: DashboardSidebarProps) {
@@ -22,13 +24,14 @@ export async function DashboardSidebar({ activeTab }: DashboardSidebarProps) {
   return (
     <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-border bg-card/60 backdrop-blur-md flex flex-col shrink-0">
       {/* Brand Header */}
-      <div className="h-16 px-6 border-b border-border flex items-center justify-between">
+      <div className="h-16 px-4 border-b border-border flex items-center justify-between">
         <Link href="/dashboard" className="flex items-center gap-2.5 font-bold text-lg">
           <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground">
             <Calendar className="h-4 w-4" />
           </div>
-          <span>Event Platform</span>
+          <span className="text-sm font-semibold tracking-tight">Event Platform</span>
         </Link>
+        <NotificationBell />
       </div>
 
       {/* Navigation Links */}
@@ -55,6 +58,18 @@ export async function DashboardSidebar({ activeTab }: DashboardSidebarProps) {
         >
           <CalendarCheck2 className="h-4 w-4" />
           <span>Events</span>
+        </Link>
+
+        <Link
+          href="/dashboard/notifications"
+          className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+            activeTab === "notifications"
+              ? "bg-primary/10 text-primary font-semibold"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+          }`}
+        >
+          <Bell className="h-4 w-4" />
+          <span>Notifications</span>
         </Link>
 
         <Link

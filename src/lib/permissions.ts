@@ -639,27 +639,67 @@ export function getUserEventRole(
   return null;
 }
 
+function normalizeAction(action: Action): Action {
+  switch (action as string) {
+    case "guests:view":
+      return "guest:read";
+    case "tickets:view":
+      return "ticket:read";
+    case "forms:view":
+      return "form:read";
+    case "vendors:view":
+      return "vendor:read";
+    case "budget:view":
+      return "budget:read";
+    case "tasks:view":
+      return "task:read";
+    default:
+      return action;
+  }
+}
+
 /**
  * Look up action definition from the unified matrix.
  */
 function getActionDefinition(action: Action): PermissionDefinition | undefined {
-  return ROLE_PERMISSIONS_MATRIX.find((p) => p.action === action);
+  const norm = normalizeAction(action);
+  return ROLE_PERMISSIONS_MATRIX.find((p) => p.action === norm);
+}
+
+/**
+ * Direct check whether a specific EventRole has permission for an action.
+ */
+export function canRole(role: EventRole, action: Action): boolean {
+  return can(role, action);
 }
 
 /**
  * Evaluates whether a user can perform an action on a given resource.
  * Reads directly from ROLE_PERMISSIONS_MATRIX with contextual checks for:
+ * - Direct EventRole string evaluation
  * - ADMIN global bypass
  * - Profile & event creation
  * - Status constraints (CANCELLED / DRAFT)
  * - Conditional assignee / document category rules
  */
 export function can(
-  user: UserPermissionContext | null | undefined,
+  user: UserPermissionContext | EventRole | null | undefined,
   action: Action,
   resource?: EventResourceContext | unknown
 ): boolean {
-  if (!user || !user.id) {
+  if (!user) {
+    return false;
+  }
+
+  // Direct EventRole string evaluation (e.g. can("OWNER", "guest:read"))
+  if (typeof user === "string") {
+    const definition = getActionDefinition(action);
+    if (!definition) return false;
+    const roleCapability = definition.roles[user as EventRole];
+    return roleCapability === true || roleCapability === "conditional";
+  }
+
+  if (!user.id) {
     return false;
   }
 

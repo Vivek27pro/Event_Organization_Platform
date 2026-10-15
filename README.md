@@ -81,6 +81,9 @@ npm run dev
 - Open [http://localhost:3000/dashboard/events/[id]/documents](http://localhost:3000/dashboard/events/[id]/documents) — Event Documents tab (secure uploads, vendor contract linkage, quota tracker).
 - Open [http://localhost:3000/dashboard/events/[id]/tickets](http://localhost:3000/dashboard/events/[id]/tickets) — Event Tickets tab (ticket tiers, price & quantity limits, orders list).
 - Open [http://localhost:3000/dashboard/events/[id]/checkin](http://localhost:3000/dashboard/events/[id]/checkin) — Event Check-in tab (camera QR scanner, manual/USB code entry, live counters, guest check-in, undo).
+- Open [http://localhost:3000/dashboard/events/[id]/analytics](http://localhost:3000/dashboard/events/[id]/analytics) — Event Analytics tab (headcount, ticket sales, check-in rate, vendor budget, accessible SVG charts, section permissions).
+- Open [http://localhost:3000/dashboard/notifications](http://localhost:3000/dashboard/notifications) — In-app Notifications list (paginated, unread/all filters, per-item read/unread/delete).
+- Open [http://localhost:3000/dashboard/notifications/settings](http://localhost:3000/dashboard/notifications/settings) — Notification Preferences (toggle Activity, Reminders, Team categories).
 - Open [http://localhost:3000/dashboard/events/[id]/settings](http://localhost:3000/dashboard/events/[id]/settings) — Event Settings & Lifecycle tab (including Team Management, Role Matrix, Public Event Page slug, contact email).
 - Open [http://localhost:3000/dashboard/calendar](http://localhost:3000/dashboard/calendar) — Master Calendar (Month Grid & List views, includes vendor payment due milestones).
 - Open [http://localhost:3000/invite/[token]](http://localhost:3000/invite/[token]) — Team Invitation Acceptance page (email-verified gate, atomic membership creation).
@@ -159,7 +162,35 @@ Verify Phase 7A (Team Invites, Role Permissions Matrix, 20-Scan Concurrency Test
 npx tsx scripts/test-phase7a.ts
 ```
 
-### 7. Testing Mobile Camera QR Check-in on a Phone
+Verify Phase 7B (Notification Catalog, Zero-PII Rules, Recipient Matrix Resolver, Preference Filters, Cron Auth & Idempotency, Retention Cleanup, Analytics Aggregations, Section Isolation):
+```bash
+npx tsx scripts/test-phase7b.ts
+```
+
+### 7. Running Notification Reminders & Cron Job Locally
+
+The reminder job triggers time-sensitive reminders (events starting tomorrow, upcoming/overdue tasks, upcoming/overdue vendor payments, form response digests) and purges expired lookup tokens and old notifications (>90d read, >180d total).
+
+**Method A: Direct Script (Development Only)**
+```bash
+npx tsx scripts/dev-run-reminders.ts
+```
+*(Refuses execution when `NODE_ENV=production`)*
+
+**Method B: Local HTTP Endpoint with `CRON_SECRET`**
+Ensure `CRON_SECRET` is set in `.env` (e.g. `dev-cron-secret-change-in-production`), then trigger the endpoint:
+```bash
+curl -X POST http://localhost:3000/api/cron/run-reminders \
+  -H "CRON_SECRET: dev-cron-secret-change-in-production"
+```
+Or using the Authorization header:
+```bash
+curl -X GET http://localhost:3000/api/cron/run-reminders \
+  -H "Authorization: Bearer dev-cron-secret-change-in-production"
+```
+Invalid or missing headers return a generic `401 Unauthorized` without internal details, protected by rate limiting.
+
+### 8. Testing Mobile Camera QR Check-in on a Phone
 
 The browser `navigator.mediaDevices.getUserMedia` API for camera access **strictly requires a secure context** (`https://` or `localhost`). Testing on a smartphone over a local Wi-Fi network requires HTTPS.
 
@@ -212,10 +243,11 @@ The platform enforces a single, authoritative permission matrix defined in [`src
 | **Door Ticket Check-in** | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ |
 | **Door Guest List Check-in** | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
 | **Undo Ticket Check-in** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **View Analytics Tab** | ✅ | ✅ | ✅ (budget/vendors only) | ✅ (guests/tickets/forms only) | ❌ | ❌ |
 
 ---
 
-### 8. Storage Consistency Audit (Non-destructive)
+### 9. Storage Consistency Audit (Non-destructive)
 
 To inspect local disk storage against database records and report any untracked or missing files without deleting anything:
 ```bash

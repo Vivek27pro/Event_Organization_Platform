@@ -178,6 +178,34 @@ enum InviteStatus {
   EXPIRED
 }
 
+enum NotificationCategory {
+  ACTIVITY
+  REMINDERS
+  TEAM
+}
+
+enum NotificationType {
+  // ACTIVITY
+  NEW_GUEST_REGISTERED
+  GUEST_RSVP_CHANGED
+  TICKET_ORDER_COMPLETED
+  FORM_RESPONSES_DIGEST
+  CAPACITY_NEARLY_FULL
+
+  // REMINDERS
+  EVENT_STARTS_TOMORROW
+  TASK_ASSIGNED_TO_YOU
+  TASK_DUE_SOON
+  TASK_OVERDUE
+  VENDOR_PAYMENT_DUE_SOON
+  VENDOR_PAYMENT_OVERDUE
+
+  // TEAM
+  INVITE_ACCEPTED
+  MEMBER_ROLE_CHANGED
+  REMOVED_FROM_EVENT
+}
+
 model User {
   id              String       @id @default(cuid())
   name            String?
@@ -202,8 +230,10 @@ model User {
   createdExpenses      Expense[]            @relation("CreatedExpenses")
   createdForms         Form[]               @relation("CreatedForms")
   uploadedDocuments    Document[]           @relation("UploadedDocuments")
-  sentInvites          EventInvite[]        @relation("SentInvites")
-  checkedInTickets     Ticket[]             @relation("CheckedInTickets")
+  sentInvites          EventInvite[]            @relation("SentInvites")
+  checkedInTickets     Ticket[]                 @relation("CheckedInTickets")
+  notifications        Notification[]
+  notificationPreferences NotificationPreference[]
   auditLogs            AuditLog[]
 
   @@map("users")
@@ -301,6 +331,7 @@ model Event {
   orders        Order[]
   tickets       Ticket[]
   invites       EventInvite[]
+  notifications Notification[]
 
   @@index([ownerId])
   @@index([categoryId])
@@ -725,6 +756,44 @@ model EventInvite {
   @@index([expiresAt])
   @@map("event_invites")
 }
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String           @map("user_id")
+  eventId   String?          @map("event_id")
+  type      NotificationType
+  title     String           @db.VarChar(120)
+  body      String           @db.VarChar(300)
+  linkPath  String?          @map("link_path") @db.Text
+  dedupeKey String?          @map("dedupe_key") @db.VarChar(255)
+  readAt    DateTime?        @map("read_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event? @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt, createdAt])
+  @@index([userId, createdAt])
+  @@index([eventId])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  id           String               @id @default(cuid())
+  userId       String               @map("user_id")
+  category     NotificationCategory
+  inAppEnabled Boolean              @default(true) @map("in_app_enabled")
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category])
+  @@index([userId])
+  @@map("notification_preferences")
+}
+
 
 
 

@@ -79,4 +79,12 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] Ticket re-entry rules and temporary pass-out passes
 - [ ] Custom staff roles with granular per-action permissions
 - [ ] Single Sign-On (SSO / SAML / OIDC) for corporate event staff
+- [ ] Email, SMS, and WhatsApp notification delivery
+- [ ] Browser Web Push notifications (PushManager & ServiceWorker)
+- [ ] Real-time notification updates via WebSockets or Server-Sent Events (SSE)
+- [ ] Email notification digests (daily/weekly email summaries)
+- [ ] Revenue analytics with payment gateway breakdowns (deferred to Phase 6B Razorpay)
+- [ ] CSV and PDF export for event analytics metrics and charts
+- [ ] Custom date range selector and period comparisons (e.g., MoM, YoY)
+- [ ] Cross-event dashboard home page and organizer KPI rollups (Phase 9)
 

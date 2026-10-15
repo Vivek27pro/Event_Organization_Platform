@@ -37,6 +37,7 @@ import {
   MapPin,
   Video,
   CalendarDays,
+  BarChart3,
 } from "lucide-react";
 import { computeEventOccupancy } from "@/features/tickets/validation";
 
@@ -55,7 +56,12 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
     notFound();
   }
 
-  const { event: basicEvent } = eventData;
+  const { event: basicEvent, role } = eventData;
+  const canSeeAnalytics =
+    role === "OWNER" ||
+    role === "MANAGER" ||
+    role === "FINANCE" ||
+    role === "GUEST_MANAGER";
 
   // Fetch full event with tasks, category, scheduleItems, guests, vendors, budgetPlans, and expenses
   const event = await prisma.event.findUnique({
@@ -237,6 +243,18 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
 
   return (
     <div className="space-y-6">
+      {canSeeAnalytics && (
+        <div className="flex justify-end -mb-2">
+          <Link
+            href={`/dashboard/events/${event.id}/analytics`}
+            className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1.5 bg-primary/10 hover:bg-primary/15 px-3 py-1.5 rounded-lg transition-colors"
+          >
+            <BarChart3 className="h-3.5 w-3.5" />
+            <span>See analytics →</span>
+          </Link>
+        </div>
+      )}
+
       {/* Top 5 Metrics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* Metric 1: Timeline / Days Remaining */}

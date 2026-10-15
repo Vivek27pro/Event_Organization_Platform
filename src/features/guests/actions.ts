@@ -22,6 +22,7 @@ import {
 } from "./schemas";
 import { computeEventOccupancy } from "@/features/tickets/validation";
 import { GuestStatus, GuestSource } from "@prisma/client";
+import { dispatchNotification } from "@/features/notifications/service";
 
 function getAppBaseUrl(): string {
   return process.env.NEXTAUTH_URL || process.env.APP_URL || "http://localhost:3000";
@@ -650,6 +651,13 @@ export async function respondToPersonalRsvpAction(input: RsvpPersonalInput, clie
     },
   });
 
+  void dispatchNotification("GUEST_RSVP_CHANGED", {
+    eventId: guest.event.id,
+    eventName: guest.event.name,
+    status: updated.status,
+    partySize: updated.partySize || 1,
+  });
+
   return {
     success: true,
     guestStatus: updated.status,
@@ -754,6 +762,44 @@ export async function registerViaGeneralJoinAction(input: RsvpJoinInput, clientI
         respondedAt: new Date(),
       },
     });
+  }
+
+  void dispatchNotification("NEW_GUEST_REGISTERED", {
+    eventId: event.id,
+    eventName: event.name,
+    count: parsed.data.partySize || 1,
+  });
+
+  if (event.maxCapacity) {
+    // Check if occupancy reaches 90%
+    void (async () => {
+      try {
+        const [confirmedGuests, ticketCount] = await Promise.all([
+          prisma.guest.findMany({
+            where: {
+              eventId: event.id,
+              status: { in: [GuestStatus.CONFIRMED, GuestStatus.REGISTERED, GuestStatus.ATTENDED] },
+            },
+            select: { partySize: true },
+          }),
+          prisma.ticket.count({
+            where: { eventId: event.id, status: { not: "CANCELLED" } },
+          }),
+        ]);
+        const totalHeadcount = confirmedGuests.reduce((sum, g) => sum + (g.partySize || 1), 0) + ticketCount;
+        const percentage = Math.round((totalHeadcount / (event.maxCapacity || 1)) * 100);
+        if (percentage >= 90) {
+          await dispatchNotification("CAPACITY_NEARLY_FULL", {
+            eventId: event.id,
+            eventName: event.name,
+            percentage,
+            dedupeKey: `capacity-90:${event.id}`,
+          });
+        }
+      } catch (err) {
+        console.warn("[guests/join] Capacity check non-fatal error:", err);
+      }
+    })();
   }
 
   return { success: true };

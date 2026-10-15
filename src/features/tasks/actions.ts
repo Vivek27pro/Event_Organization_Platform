@@ -9,6 +9,7 @@ import {
   taskUpdateSchema,
   taskStatusChangeSchema,
 } from "./schemas";
+import { dispatchNotification } from "@/features/notifications/service";
 
 export async function createTaskAction(rawInput: unknown) {
   try {
@@ -78,6 +79,14 @@ export async function createTaskAction(rawInput: unknown) {
 
     revalidatePath(`/dashboard/events/${input.eventId}`);
     revalidatePath(`/dashboard/events/${input.eventId}/tasks`);
+
+    if (task.assigneeId && task.assigneeId !== user.id) {
+      void dispatchNotification("TASK_ASSIGNED_TO_YOU", {
+        eventId: input.eventId,
+        assigneeId: task.assigneeId,
+        taskTitle: task.title,
+      });
+    }
 
     return { success: true, task };
   } catch (error) {
@@ -164,6 +173,18 @@ export async function updateTaskAction(rawInput: unknown) {
 
     revalidatePath(`/dashboard/events/${input.eventId}`);
     revalidatePath(`/dashboard/events/${input.eventId}/tasks`);
+
+    if (
+      updatedTask.assigneeId &&
+      updatedTask.assigneeId !== existingTask.assigneeId &&
+      updatedTask.assigneeId !== user.id
+    ) {
+      void dispatchNotification("TASK_ASSIGNED_TO_YOU", {
+        eventId: input.eventId,
+        assigneeId: updatedTask.assigneeId,
+        taskTitle: updatedTask.title,
+      });
+    }
 
     return { success: true, task: updatedTask };
   } catch (error) {

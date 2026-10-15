@@ -8,6 +8,7 @@ import { requireUser, requireEventMember, can } from "@/lib/permissions";
 import { logAuditEvent } from "@/lib/audit";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sendOrderConfirmationEmail, sendTicketLookupEmail } from "@/lib/email";
+import { dispatchNotification } from "@/features/notifications/service";
 import {
   CreateTicketTypeSchema,
   UpdateTicketTypeSchema,
@@ -533,6 +534,50 @@ export async function createFreeOrderAction(
       ticketCount: totalRequestedTickets,
       ticketLinks: result.createdTickets,
     });
+
+    // Dispatch TICKET_ORDER_COMPLETED notification
+    void dispatchNotification("TICKET_ORDER_COMPLETED", {
+      eventId: parsed.data.eventId,
+      eventName: result.eventName,
+      ticketCount: totalRequestedTickets,
+    });
+
+    // Check if event capacity reached 90%
+    void (async () => {
+      try {
+        const ev = await prisma.event.findUnique({
+          where: { id: parsed.data.eventId },
+          select: { maxCapacity: true, name: true },
+        });
+        if (ev?.maxCapacity) {
+          const [confirmedGuests, ticketCount] = await Promise.all([
+            prisma.guest.findMany({
+              where: {
+                eventId: parsed.data.eventId,
+                status: { in: ["CONFIRMED", "REGISTERED", "ATTENDED"] },
+              },
+              select: { partySize: true },
+            }),
+            prisma.ticket.count({
+              where: { eventId: parsed.data.eventId, status: { not: "CANCELLED" } },
+            }),
+          ]);
+          const totalHeadcount =
+            confirmedGuests.reduce((sum, g) => sum + (g.partySize || 1), 0) + ticketCount;
+          const percentage = Math.round((totalHeadcount / ev.maxCapacity) * 100);
+          if (percentage >= 90) {
+            await dispatchNotification("CAPACITY_NEARLY_FULL", {
+              eventId: parsed.data.eventId,
+              eventName: ev.name,
+              percentage,
+              dedupeKey: `capacity-90:${parsed.data.eventId}`,
+            });
+          }
+        }
+      } catch (err) {
+        console.warn("[tickets/order] Capacity check non-fatal error:", err);
+      }
+    })();
 
     return {
       success: true,

@@ -6,6 +6,10 @@ import { prisma } from "@/lib/db";
 import { requireUser, can } from "@/lib/permissions";
 import { sendTeamInviteEmail } from "@/lib/email";
 import {
+  dispatchNotification,
+  handleMemberRemovedNotifications,
+} from "@/features/notifications/service";
+import {
   CreateInviteSchema,
   ResendInviteSchema,
   RevokeInviteSchema,
@@ -412,6 +416,13 @@ export async function updateMemberRoleAction(
       revalidatePath(`/dashboard/events/${event.id}/settings`);
     } catch {}
 
+    void dispatchNotification("MEMBER_ROLE_CHANGED", {
+      eventId: event.id,
+      eventName: event.name,
+      affectedUserId: member.userId,
+      newRole: validated.role,
+    });
+
     return { success: true };
   } catch (err: unknown) {
     return {
@@ -497,6 +508,8 @@ export async function removeMemberAction(
       revalidatePath(`/dashboard/events/${event.id}/settings`);
       revalidatePath(`/dashboard/events/${event.id}/tasks`);
     } catch {}
+
+    void handleMemberRemovedNotifications(event.id, member.userId, event.name);
 
     return { success: true };
   } catch (err: unknown) {
@@ -611,6 +624,11 @@ export async function acceptEventInviteAction(
       revalidatePath(`/dashboard/events/${eventId}/settings`);
       revalidatePath(`/dashboard/events`);
     } catch {}
+
+    void dispatchNotification("INVITE_ACCEPTED", {
+      eventId,
+      affectedUserId: dbUser.id,
+    });
 
     return { success: true, eventId };
   } catch (err: unknown) {
