@@ -16,7 +16,7 @@
 - **Phase 7B — Notifications & Analytics**: In-app notification center with 14 type catalog across ACTIVITY, REMINDERS, and TEAM categories; strict zero-PII titles and bodies; permission-matrix recipient resolver; fan-out cap (50); deduplication and unread batching; user-level preferences (`/dashboard/notifications/settings`) with mandatory removal notice preservation; dashboard header bell icon with unread badge and 30s visibility polling; paginated notifications list (`/dashboard/notifications`) with per-item read/unread/delete and text fallback for lost event access; idempotent CRON reminder job (`/api/cron/run-reminders`) protected by `CRON_SECRET` with constant-time check and failed attempt rate limiting; retention cleanup (>90d read, >180d all, expired lookup tokens); dev script `scripts/dev-run-reminders.ts`; Event Analytics dashboard (`/dashboard/events/[id]/analytics`) with strict server-side section isolation (FINANCE gets budget/vendors only, GUEST_MANAGER gets registrations/tickets/forms only, VOLUNTEER blocked), 7d/30d/All time selectors, zero-filled daily buckets, pure SVG/CSS bar and line charts with tabular accessible fallbacks, and Overview "See analytics" link.
 
 ## Current Phase
-- **Phase 8 — Public Event Discovery**: (Pending approval).
+- **Phase 8A — AI Foundation & Generate Plan**: (In progress — AI provider abstraction, safety allowlist context builder, strict Zod schemas, reviewable suggestions with selective accept/reject, duplicate protection, audit logging).
 
 ## Roadmap Note
 - **Phase 4A**: Guests & RSVP (Completed)
@@ -29,8 +29,10 @@
 - **Phase 7**: Event Operations & Attendee Experience
   - **Phase 7A**: Team Invites & QR Check-in (Completed)
   - **Phase 7B**: Notifications & Analytics (Completed)
-- **Phase 8**: Public Event Discovery (Next)
-- **Phase 9**: AI Co-Pilot & Automation
+- **Phase 8**: AI Co-Pilot & Automation (Split into 8A and 8B)
+  - **Phase 8A**: AI Foundation & Generate Plan (In Progress)
+  - **Phase 8B**: Check My Event + Timeline + Smart Nudges (Next)
+- **Phase 9**: Public Event Discovery & Dashboard Home
 - **Phase 6B (Postponed)**: Razorpay Test Payments (postponed until Razorpay account is ready; paid tickets remain blocked at checkout with "Online payment coming soon")
 
 ## Known Issues

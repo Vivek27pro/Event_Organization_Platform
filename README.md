@@ -190,6 +190,15 @@ curl -X GET http://localhost:3000/api/cron/run-reminders \
 ```
 Invalid or missing headers return a generic `401 Unauthorized` without internal details, protected by rate limiting.
 
+> [!IMPORTANT]
+> **Production Hardening for `CRON_SECRET`**:
+> When `NODE_ENV=production`, the CRON authentication guard (`src/lib/cron-auth.ts`) strictly refuses execution if `CRON_SECRET` is missing, shorter than 32 characters, or set to any development placeholder. Generate a cryptographically secure token with:
+> ```bash
+> openssl rand -base64 32
+> # or
+> openssl rand -hex 32
+> ```
+
 ### 8. Testing Mobile Camera QR Check-in on a Phone
 
 The browser `navigator.mediaDevices.getUserMedia` API for camera access **strictly requires a secure context** (`https://` or `localhost`). Testing on a smartphone over a local Wi-Fi network requires HTTPS.
