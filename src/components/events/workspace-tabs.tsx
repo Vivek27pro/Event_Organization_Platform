@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, CheckSquare, CalendarDays, Users, Store, Wallet, FileText, Files, Ticket, Settings, ArrowLeft } from "lucide-react";
+import { LayoutDashboard, CheckSquare, CalendarDays, Users, Store, Wallet, FileText, Files, Ticket, QrCode, Settings, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface WorkspaceTabsProps {
@@ -41,6 +41,13 @@ export function WorkspaceTabs({ eventId, userRole }: WorkspaceTabsProps) {
     userRole === "MANAGER" ||
     userRole === "FINANCE" ||
     userRole === "GUEST_MANAGER";
+
+  const canSeeCheckIn =
+    !userRole ||
+    userRole === "OWNER" ||
+    userRole === "MANAGER" ||
+    userRole === "GUEST_MANAGER" ||
+    userRole === "VOLUNTEER";
 
   const tabs = [
     {
@@ -102,6 +109,16 @@ export function WorkspaceTabs({ eventId, userRole }: WorkspaceTabsProps) {
             href: `${baseUrl}/tickets`,
             icon: Ticket,
             isActive: pathname.startsWith(`${baseUrl}/tickets`),
+          },
+        ]
+      : []),
+    ...(canSeeCheckIn
+      ? [
+          {
+            name: "Check-in",
+            href: `${baseUrl}/checkin`,
+            icon: QrCode,
+            isActive: pathname.startsWith(`${baseUrl}/checkin`),
           },
         ]
       : []),

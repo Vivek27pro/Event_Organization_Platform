@@ -106,3 +106,24 @@ export async function sendTicketLookupEmail(params: {
   console.log(`===========================================================\n`);
 }
 
+/**
+ * Sends/prints a team member invitation link to console.
+ */
+export async function sendTeamInviteEmail(params: {
+  email: string;
+  eventName: string;
+  inviterName: string;
+  role: string;
+  rawToken: string;
+}): Promise<void> {
+  const inviteUrl = `${getAppBaseUrl()}/invite/${params.rawToken}`;
+
+  console.log(`\n================ [EMAIL: TEAM INVITATION] ================`);
+  console.log(`To:          ${params.email}`);
+  console.log(`Event:       ${params.eventName}`);
+  console.log(`Invited By:  ${params.inviterName}`);
+  console.log(`Role:        ${params.role}`);
+  console.log(`Invite Link: ${inviteUrl}`);
+  console.log(`Expires:     7 days`);
+  console.log(`===========================================================\n`);
+}

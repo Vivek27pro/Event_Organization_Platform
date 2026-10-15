@@ -29,6 +29,7 @@ import {
   Files,
   Ticket,
   Coins,
+  QrCode,
   ArrowRight,
   ShieldAlert,
   Info,
@@ -131,6 +132,13 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
           },
         },
       },
+      tickets: {
+        where: { status: { not: "CANCELLED" } },
+        select: { id: true, status: true },
+      },
+      invites: {
+        select: { id: true, status: true, createdAt: true },
+      },
       members: {
         include: {
           user: {
@@ -215,6 +223,8 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
       saleEndsAt: t.saleEndsAt,
     })),
     ticketsCompletedCount: totalTicketsSold,
+    teamMembers: event.members.map((m) => ({ userId: m.userId, role: m.role })),
+    invites: event.invites,
     now,
   });
 
@@ -657,6 +667,52 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {event.ticketTypes.filter((t) => t.isActive).length} active tiers · {event.paymentType === "FREE" ? "Free" : "Paid"}
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Metric: Check-in Card (Phase 7A) */}
+        {can(sessionUser, "checkin:tickets", event) && (
+          <Card className="border-border/80 bg-card/60 backdrop-blur-xs">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <QrCode className="h-4 w-4 text-primary" />
+                  <span>Door Check-in</span>
+                </CardTitle>
+                <Link
+                  href={`/dashboard/events/${event.id}/checkin`}
+                  className="text-xs text-primary hover:underline font-medium"
+                >
+                  Open Scanner →
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-1">
+              {event.tickets.length === 0 ? (
+                <div className="space-y-1">
+                  <div className="text-lg font-semibold text-muted-foreground">
+                    Not set up yet
+                  </div>
+                  <p className="text-xs text-muted-foreground/80">
+                    No tickets issued yet.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold tracking-tight text-foreground">
+                    {event.tickets.filter((t) => t.status === "USED").length} of {event.tickets.length} tickets checked in
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {Math.round(
+                      (event.tickets.filter((t) => t.status === "USED").length /
+                        (event.tickets.length || 1)) *
+                        100
+                    )}
+                    % checked in · Live at door
                   </p>
                 </>
               )}

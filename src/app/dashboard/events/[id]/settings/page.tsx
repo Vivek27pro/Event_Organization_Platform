@@ -9,11 +9,10 @@ import { EventActionButtons } from "@/components/events/event-action-buttons";
 import { RsvpSettingsCard } from "@/components/events/rsvp-settings-card";
 import { PublicPageSettingsCard } from "@/components/events/public-page-settings-card";
 import { EventCustomizationCard } from "@/components/events/event-customization-card";
+import { TeamManagementCard } from "@/components/events/team-management-card";
 import {
   Settings,
   Edit3,
-  Users,
-  Shield,
   AlertTriangle,
 } from "lucide-react";
 
@@ -44,6 +43,18 @@ export default async function EventSettingsPage({ params }: EventSettingsPagePro
             select: { id: true, name: true, email: true },
           },
         },
+      },
+      invites: {
+        where: { status: "PENDING" },
+        select: {
+          id: true,
+          emailNormalized: true,
+          role: true,
+          status: true,
+          createdAt: true,
+          expiresAt: true,
+        },
+        orderBy: { createdAt: "desc" },
       },
     },
   });
@@ -159,45 +170,15 @@ export default async function EventSettingsPage({ params }: EventSettingsPagePro
         eventStatus={event.status}
       />
 
-      {/* Team & Members */}
-      <Card className="border-border/80 bg-card/60 backdrop-blur-xs">
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Users className="h-4 w-4 text-primary" />
-            <span>Event Team Members</span>
-          </CardTitle>
-          <CardDescription>
-            Team members with role-based permissions to collaborate on this event
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="divide-y divide-border">
-            {event.members.map((member) => (
-              <div
-                key={member.id}
-                className="py-3 flex items-center justify-between first:pt-0 last:pb-0"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-sm">
-                    {member.user.name?.[0]?.toUpperCase() || member.user.email[0].toUpperCase()}
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-foreground">
-                      {member.user.name || "Nameless User"}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{member.user.email}</p>
-                  </div>
-                </div>
-
-                <Badge variant="outline" className="flex items-center gap-1">
-                  <Shield className="h-3 w-3 text-primary" />
-                  <span>{member.role}</span>
-                </Badge>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      {/* Team & Members (Phase 7A) */}
+      <TeamManagementCard
+        eventId={event.id}
+        isOwner={isOwner}
+        ownerId={event.ownerId}
+        eventStatus={event.status}
+        members={event.members}
+        pendingInvites={event.invites}
+      />
 
       {/* Lifecycle Actions / Danger Zone */}
       {isOwner && (

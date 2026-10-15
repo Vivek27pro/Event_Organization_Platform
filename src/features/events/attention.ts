@@ -82,6 +82,17 @@ export interface TicketTypeAttentionInput {
   saleEndsAt?: Date | string | null;
 }
 
+export interface TeamMemberAttentionInput {
+  userId: string;
+  role: string;
+}
+
+export interface EventInviteAttentionInput {
+  id: string;
+  status: string;
+  createdAt: Date | string;
+}
+
 export interface AttentionContextParams {
   event: EventAttentionInput;
   tasks?: TaskAttentionInput[];
@@ -94,6 +105,8 @@ export interface AttentionContextParams {
   documents?: DocumentAttentionInput[];
   ticketTypes?: TicketTypeAttentionInput[];
   ticketsCompletedCount?: number;
+  teamMembers?: TeamMemberAttentionInput[];
+  invites?: EventInviteAttentionInput[];
   now?: Date;
 }
 
@@ -261,6 +274,8 @@ export function getEventAttentionItems(
   let documents: DocumentAttentionInput[] | undefined = undefined;
   let ticketTypes: TicketTypeAttentionInput[] | undefined = undefined;
   let ticketsCompletedCount: number | undefined = undefined;
+  let teamMembers: TeamMemberAttentionInput[] | undefined = undefined;
+  let invites: EventInviteAttentionInput[] | undefined = undefined;
   let now: Date = new Date();
 
   if ("event" in eventOrParams && eventOrParams.event) {
@@ -276,6 +291,8 @@ export function getEventAttentionItems(
     documents = p.documents;
     ticketTypes = p.ticketTypes;
     ticketsCompletedCount = p.ticketsCompletedCount;
+    teamMembers = p.teamMembers;
+    invites = p.invites;
     if (p.now) now = p.now;
   } else {
     event = eventOrParams as EventAttentionInput;
@@ -804,6 +821,51 @@ export function getEventAttentionItems(
       href: `/dashboard/events/${event.id}/settings`,
       linkText: "Add Banner",
     });
+  }
+
+  // Rule 26: Event starts within 24 hours and has no team member besides the OWNER who can check in (info)
+  if (
+    event.startsAt &&
+    teamMembers !== undefined
+  ) {
+    const startMs = new Date(event.startsAt).getTime();
+    const diffMs = startMs - now.getTime();
+    if (diffMs <= 24 * 60 * 60 * 1000 && diffMs >= -24 * 60 * 60 * 1000) {
+      const checkInStaff = teamMembers.filter(
+        (m) => m.role === "MANAGER" || m.role === "GUEST_MANAGER" || m.role === "VOLUNTEER"
+      );
+      if (checkInStaff.length === 0) {
+        items.push({
+          id: "event_starts_soon_no_checkin_staff",
+          title: "Invite Staff for Entry",
+          message: "This event starts within 24 hours and has no team members assigned to check in attendees.",
+          severity: "info",
+          href: `/dashboard/events/${event.id}/settings`,
+          linkText: "Invite Staff",
+        });
+      }
+    }
+  }
+
+  // Rule 27: Pending invites older than 3 days (info)
+  if (invites !== undefined && invites.length > 0) {
+    const stalePending = invites.filter(
+      (i) =>
+        i.status === "PENDING" &&
+        now.getTime() - new Date(i.createdAt).getTime() >= THREE_DAYS_MS
+    );
+    if (stalePending.length > 0) {
+      items.push({
+        id: "pending_invites_older_than_3_days",
+        title: "Pending Team Invites Awaiting Response",
+        message: `${stalePending.length} team invitation${
+          stalePending.length === 1 ? "" : "s"
+        } pending for more than 3 days without response.`,
+        severity: "info",
+        href: `/dashboard/events/${event.id}/settings`,
+        linkText: "Review Invites",
+      });
+    }
   }
 
   return items;

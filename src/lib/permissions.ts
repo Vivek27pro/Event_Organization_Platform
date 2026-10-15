@@ -14,6 +14,7 @@ export type Action =
   | "event:publish"
   | "event:cancel"
   | "event:customize"
+  | "team:manage"
   | "task:create"
   | "task:read"
   | "task:update"
@@ -56,7 +57,547 @@ export type Action =
   | "ticket:update"
   | "ticket:delete"
   | "order:read"
+  | "checkin:tickets"
+  | "checkin:guests"
+  | "checkin:undo"
   | (string & {});
+
+export type RoleCapabilityValue = boolean | "conditional";
+
+export interface PermissionDefinition {
+  action: Action;
+  category: string;
+  label: string;
+  description: string;
+  roles: Record<EventRole, RoleCapabilityValue>;
+}
+
+/**
+ * Unified Explicit Permission Matrix (Phase 7A)
+ * Maps every event-scoped action to each EventRole.
+ * This is the single source of truth for both runtime checks in can()
+ * and the "What can each role do?" comparison table in the settings UI.
+ */
+export const ROLE_PERMISSIONS_MATRIX: PermissionDefinition[] = [
+  // Event Lifecycle & Settings
+  {
+    action: "event:read",
+    category: "Event",
+    label: "View Event Overview & Details",
+    description: "Read basic event details, schedule overview, and activity",
+    roles: { OWNER: true, MANAGER: true, FINANCE: true, GUEST_MANAGER: true, VOLUNTEER: true },
+  },
+  {
+    action: "event:update",
+    category: "Event",
+    label: "Edit Event Details & Configuration",
+    description: "Update event name, dates, location, visibility, and settings",
+    roles: { OWNER: true, MANAGER: false, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "event:publish",
+    category: "Event",
+    label: "Publish Event",
+    description: "Transition event status from DRAFT to PUBLISHED",
+    roles: { OWNER: true, MANAGER: false, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "event:cancel",
+    category: "Event",
+    label: "Cancel Published Event",
+    description: "Cancel an active published event",
+    roles: { OWNER: true, MANAGER: false, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "event:delete",
+    category: "Event",
+    label: "Delete Draft Event",
+    description: "Permanently delete an unpublished draft event",
+    roles: { OWNER: true, MANAGER: false, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "event:customize",
+    category: "Event",
+    label: "Customize Branding & Colors",
+    description: "Configure accent colors, theme mode, tagline, and banner URL",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  // Team Management
+  {
+    action: "team:manage",
+    category: "Team",
+    label: "Manage Team & Send Invites",
+    description: "Invite team members, update member roles, revoke invites, or remove members",
+    roles: { OWNER: true, MANAGER: false, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  // Tasks
+  {
+    action: "task:read",
+    category: "Tasks",
+    label: "View Tasks",
+    description: "View event task list and progress metrics",
+    roles: { OWNER: true, MANAGER: true, FINANCE: true, GUEST_MANAGER: true, VOLUNTEER: true },
+  },
+  {
+    action: "task:create",
+    category: "Tasks",
+    label: "Create Tasks",
+    description: "Add new tasks and assign team members",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "task:update",
+    category: "Tasks",
+    label: "Edit Tasks",
+    description: "Modify task title, description, deadline, priority, and assignee",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "task:delete",
+    category: "Tasks",
+    label: "Delete Tasks",
+    description: "Remove tasks from the event",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "task:status_change",
+    category: "Tasks",
+    label: "Change Task Status",
+    description: "OWNER and MANAGER can update any task; VOLUNTEER only assigned tasks",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: "conditional" },
+  },
+  // Schedule
+  {
+    action: "schedule:read",
+    category: "Schedule",
+    label: "View Schedule / Agenda",
+    description: "Read schedule timeline and session agenda",
+    roles: { OWNER: true, MANAGER: true, FINANCE: true, GUEST_MANAGER: true, VOLUNTEER: true },
+  },
+  {
+    action: "schedule:create",
+    category: "Schedule",
+    label: "Create Schedule Items",
+    description: "Add new sessions or timeline items",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "schedule:update",
+    category: "Schedule",
+    label: "Edit Schedule Items",
+    description: "Modify session times, speakers, and descriptions",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "schedule:delete",
+    category: "Schedule",
+    label: "Delete Schedule Items",
+    description: "Remove sessions from the schedule",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  // Guests & RSVPs
+  {
+    action: "guest:read",
+    category: "Guests",
+    label: "View Guest List & RSVPs",
+    description: "View attendee contacts and RSVP confirmation status",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: true, VOLUNTEER: false },
+  },
+  {
+    action: "guest:create",
+    category: "Guests",
+    label: "Add Guests",
+    description: "Manually add guests to the invitation roster",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: true, VOLUNTEER: false },
+  },
+  {
+    action: "guest:update",
+    category: "Guests",
+    label: "Edit Guest Details",
+    description: "Update guest contact information, party size, and notes",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: true, VOLUNTEER: false },
+  },
+  {
+    action: "guest:delete",
+    category: "Guests",
+    label: "Delete Guests",
+    description: "Remove guests from the roster",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: true, VOLUNTEER: false },
+  },
+  {
+    action: "guest:import",
+    category: "Guests",
+    label: "Import Guests via CSV",
+    description: "Bulk import guest lists with formula sanitization",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: true, VOLUNTEER: false },
+  },
+  {
+    action: "guest:invite",
+    category: "Guests",
+    label: "Send RSVP Invitations",
+    description: "Trigger personalized RSVP links to guests",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: true, VOLUNTEER: false },
+  },
+  // Vendors & Budget
+  {
+    action: "vendor:read",
+    category: "Vendors & Budget",
+    label: "View Vendors",
+    description: "Browse vendor directory and contact records",
+    roles: { OWNER: true, MANAGER: true, FINANCE: true, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "vendor:create",
+    category: "Vendors & Budget",
+    label: "Add Vendors",
+    description: "Create new vendor pipeline entries",
+    roles: { OWNER: true, MANAGER: true, FINANCE: true, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "vendor:update",
+    category: "Vendors & Budget",
+    label: "Edit Vendors",
+    description: "Update vendor pipeline status, services, and contracted amounts",
+    roles: { OWNER: true, MANAGER: true, FINANCE: true, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "vendor:delete",
+    category: "Vendors & Budget",
+    label: "Delete Vendors",
+    description: "Remove vendors from the directory",
+    roles: { OWNER: true, MANAGER: true, FINANCE: true, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "budget:read",
+    category: "Vendors & Budget",
+    label: "View Budget & Expenses",
+    description: "Inspect budget categories, total caps, and recorded expenses",
+    roles: { OWNER: true, MANAGER: true, FINANCE: true, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "budget:update",
+    category: "Vendors & Budget",
+    label: "Configure Budget Plans",
+    description: "Update overall event budget and allocation caps",
+    roles: { OWNER: true, MANAGER: true, FINANCE: true, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "expense:create",
+    category: "Vendors & Budget",
+    label: "Log Expenses",
+    description: "Record new out-of-pocket receipts and vendor disbursements",
+    roles: { OWNER: true, MANAGER: true, FINANCE: true, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "expense:update",
+    category: "Vendors & Budget",
+    label: "Edit Expenses",
+    description: "Modify recorded expense amounts and categories",
+    roles: { OWNER: true, MANAGER: true, FINANCE: true, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "expense:delete",
+    category: "Vendors & Budget",
+    label: "Delete Expenses",
+    description: "Remove recorded expenses",
+    roles: { OWNER: true, MANAGER: true, FINANCE: true, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  // Custom Forms
+  {
+    action: "form:read",
+    category: "Forms",
+    label: "View Custom Forms",
+    description: "View custom registration and feedback forms",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: true, VOLUNTEER: false },
+  },
+  {
+    action: "form:response_read",
+    category: "Forms",
+    label: "View Form Responses",
+    description: "Read submitted questionnaire answers",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: true, VOLUNTEER: false },
+  },
+  {
+    action: "form:create",
+    category: "Forms",
+    label: "Build Forms",
+    description: "Create new forms and add custom fields",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "form:update",
+    category: "Forms",
+    label: "Edit Forms",
+    description: "Modify form fields, titles, and descriptions",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "form:delete",
+    category: "Forms",
+    label: "Delete Forms",
+    description: "Remove forms and their submissions",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "form:publish",
+    category: "Forms",
+    label: "Publish Forms",
+    description: "Open forms for public submissions",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "form:close",
+    category: "Forms",
+    label: "Close Forms",
+    description: "Stop accepting submissions on a form",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "form:response_delete",
+    category: "Forms",
+    label: "Delete Form Responses",
+    description: "Remove individual attendee questionnaire submissions",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  // Documents & Attachments
+  {
+    action: "document:read",
+    category: "Documents",
+    label: "View Documents List",
+    description: "FINANCE restricted to CONTRACT, INVOICE, and AGREEMENT categories",
+    roles: { OWNER: true, MANAGER: true, FINANCE: "conditional", GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "document:download",
+    category: "Documents",
+    label: "Download Documents",
+    description: "FINANCE restricted to CONTRACT, INVOICE, and AGREEMENT categories",
+    roles: { OWNER: true, MANAGER: true, FINANCE: "conditional", GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "document:create",
+    category: "Documents",
+    label: "Upload Documents",
+    description: "FINANCE restricted to CONTRACT, INVOICE, and AGREEMENT categories",
+    roles: { OWNER: true, MANAGER: true, FINANCE: "conditional", GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "document:update",
+    category: "Documents",
+    label: "Edit Document Metadata",
+    description: "Update document titles and classifications",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "document:delete",
+    category: "Documents",
+    label: "Delete Documents",
+    description: "Permanently delete uploaded event files",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  // Tickets & Orders
+  {
+    action: "ticket:read",
+    category: "Tickets",
+    label: "View Ticket Types",
+    description: "View configured admission passes and pricing tiers",
+    roles: { OWNER: true, MANAGER: true, FINANCE: true, GUEST_MANAGER: true, VOLUNTEER: false },
+  },
+  {
+    action: "order:read",
+    category: "Tickets",
+    label: "View Orders & Registrations",
+    description: "Inspect attendee ticket purchases and confirmation records",
+    roles: { OWNER: true, MANAGER: true, FINANCE: true, GUEST_MANAGER: true, VOLUNTEER: false },
+  },
+  {
+    action: "ticket:create",
+    category: "Tickets",
+    label: "Create Ticket Types",
+    description: "Configure new free or paid admission tiers",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "ticket:update",
+    category: "Tickets",
+    label: "Edit Ticket Types",
+    description: "Modify ticket type caps, sales windows, and descriptions",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "ticket:delete",
+    category: "Tickets",
+    label: "Delete Ticket Types",
+    description: "Remove ticket tiers that have zero issued tickets",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  // Check-in (Phase 7A)
+  {
+    action: "checkin:tickets",
+    category: "Check-in",
+    label: "Scan & Check-in Ticket QR Passes",
+    description: "Scan attendee QR codes with camera or type ticket codes at entry doors",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: true, VOLUNTEER: true },
+  },
+  {
+    action: "checkin:guests",
+    category: "Check-in",
+    label: "Search & Check-in Guest List",
+    description: "Search RSVP roster and mark attendees as ATTENDED at the door",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: true, VOLUNTEER: false },
+  },
+  {
+    action: "checkin:undo",
+    category: "Check-in",
+    label: "Undo Ticket Check-in",
+    description: "Reset accidental ticket check-in back to VALID",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+];
+
+/**
+ * High-level grouped capability categories for the "What can each role do?" UI table.
+ */
+export interface GroupedRoleCapability {
+  feature: string;
+  category: string;
+  roles: Record<EventRole, string>;
+}
+
+export const ROLE_CAPABILITIES_DISPLAY: GroupedRoleCapability[] = [
+  {
+    feature: "Event Details & Settings",
+    category: "Event Management",
+    roles: {
+      OWNER: "Full control (edit, publish, cancel, delete)",
+      MANAGER: "View & customize branding",
+      FINANCE: "View only",
+      GUEST_MANAGER: "View only",
+      VOLUNTEER: "View only",
+    },
+  },
+  {
+    feature: "Team & Member Invites",
+    category: "Event Management",
+    roles: {
+      OWNER: "Full control (invite, change roles, remove, revoke)",
+      MANAGER: "No access",
+      FINANCE: "No access",
+      GUEST_MANAGER: "No access",
+      VOLUNTEER: "No access",
+    },
+  },
+  {
+    feature: "Tasks & To-Dos",
+    category: "Operations",
+    roles: {
+      OWNER: "Full control",
+      MANAGER: "Full control",
+      FINANCE: "View only",
+      GUEST_MANAGER: "View only",
+      VOLUNTEER: "View & change status on assigned tasks only",
+    },
+  },
+  {
+    feature: "Schedule & Agenda",
+    category: "Operations",
+    roles: {
+      OWNER: "Full control",
+      MANAGER: "Full control",
+      FINANCE: "View only",
+      GUEST_MANAGER: "View only",
+      VOLUNTEER: "View only",
+    },
+  },
+  {
+    feature: "Guest List & RSVPs",
+    category: "Attendees",
+    roles: {
+      OWNER: "Full control",
+      MANAGER: "Full control",
+      FINANCE: "No access",
+      GUEST_MANAGER: "Full control (import, invite, edit)",
+      VOLUNTEER: "No access",
+    },
+  },
+  {
+    feature: "Vendors & Budget Plans",
+    category: "Finances",
+    roles: {
+      OWNER: "Full control",
+      MANAGER: "Full control",
+      FINANCE: "Full control (contracts, expenses, budget)",
+      GUEST_MANAGER: "No access",
+      VOLUNTEER: "No access",
+    },
+  },
+  {
+    feature: "Custom Registration Forms",
+    category: "Attendees",
+    roles: {
+      OWNER: "Full control",
+      MANAGER: "Full control",
+      FINANCE: "No access",
+      GUEST_MANAGER: "View forms & responses",
+      VOLUNTEER: "No access",
+    },
+  },
+  {
+    feature: "Document Center",
+    category: "Files",
+    roles: {
+      OWNER: "Full control",
+      MANAGER: "Full control",
+      FINANCE: "Contracts, Invoices, Agreements only",
+      GUEST_MANAGER: "No access",
+      VOLUNTEER: "No access",
+    },
+  },
+  {
+    feature: "Tickets & Orders",
+    category: "Ticketing",
+    roles: {
+      OWNER: "Full control",
+      MANAGER: "Full control",
+      FINANCE: "View tiers & orders",
+      GUEST_MANAGER: "View tiers & orders",
+      VOLUNTEER: "No access",
+    },
+  },
+  {
+    feature: "QR Ticket Check-in",
+    category: "Entry Door",
+    roles: {
+      OWNER: "Scan & type code",
+      MANAGER: "Scan & type code",
+      FINANCE: "No access",
+      GUEST_MANAGER: "Scan & type code",
+      VOLUNTEER: "Scan & type code",
+    },
+  },
+  {
+    feature: "Guest List Door Check-in",
+    category: "Entry Door",
+    roles: {
+      OWNER: "Search & mark attended",
+      MANAGER: "Search & mark attended",
+      FINANCE: "No access",
+      GUEST_MANAGER: "Search & mark attended",
+      VOLUNTEER: "No access",
+    },
+  },
+  {
+    feature: "Undo Ticket Check-in",
+    category: "Entry Door",
+    roles: {
+      OWNER: "Allowed",
+      MANAGER: "Allowed",
+      FINANCE: "No access",
+      GUEST_MANAGER: "No access",
+      VOLUNTEER: "No access",
+    },
+  },
+];
 
 export interface UserPermissionContext {
   id?: string;
@@ -99,19 +640,19 @@ export function getUserEventRole(
 }
 
 /**
+ * Look up action definition from the unified matrix.
+ */
+function getActionDefinition(action: Action): PermissionDefinition | undefined {
+  return ROLE_PERMISSIONS_MATRIX.find((p) => p.action === action);
+}
+
+/**
  * Evaluates whether a user can perform an action on a given resource.
- *
- * Phase 3A Permissions Logic:
- * - ADMIN: Granted all permissions.
- * - Authenticated users: Can create events, edit their profile.
- * - Event Actions:
- *   - Read: Any event member (OWNER, MANAGER, FINANCE, GUEST_MANAGER, VOLUNTEER).
- *   - Update, Publish, Cancel, Delete: Only event OWNER.
- * - Task Actions:
- *   - Full task access (create, update, delete, status_change): OWNER and MANAGER.
- *   - VOLUNTEER: Can view tasks and change the status of tasks assigned to them only.
- *   - FINANCE and GUEST_MANAGER: Can view tasks only.
- *   - Non-members: No access.
+ * Reads directly from ROLE_PERMISSIONS_MATRIX with contextual checks for:
+ * - ADMIN global bypass
+ * - Profile & event creation
+ * - Status constraints (CANCELLED / DRAFT)
+ * - Conditional assignee / document category rules
  */
 export function can(
   user: UserPermissionContext | null | undefined,
@@ -147,16 +688,17 @@ export function can(
       return false;
     }
 
-    // Event reading: Any member
-    if (action === "event:read") {
-      return true;
+    const definition = getActionDefinition(action);
+    if (!definition) {
+      return false;
     }
 
-    // Event updates and publishing: OWNER only
-    if (action === "event:update" || action === "event:publish") {
-      return eventRole === "OWNER";
+    const roleCapability = definition.roles[eventRole];
+    if (roleCapability === false || roleCapability === undefined) {
+      return false;
     }
 
+    // Contextual checks for specific actions:
     if (action === "event:cancel") {
       const status = eventResource.status || eventResource.event?.status;
       return eventRole === "OWNER" && status === "PUBLISHED";
@@ -167,97 +709,21 @@ export function can(
       return eventRole === "OWNER" && (!status || status === "DRAFT");
     }
 
-    // Event customization: OWNER and MANAGER
-    if (action === "event:customize") {
-      return eventRole === "OWNER" || eventRole === "MANAGER";
+    // Quick task status change conditional check for VOLUNTEER
+    if (action === "task:status_change") {
+      if (eventRole === "OWNER" || eventRole === "MANAGER") {
+        return true;
+      }
+      if (eventRole === "VOLUNTEER") {
+        const assigneeId =
+          eventResource.assigneeId ||
+          (eventResource as { task?: { assigneeId?: string | null } }).task?.assigneeId;
+        return assigneeId === user.id;
+      }
+      return false;
     }
 
-    // Task reading: All members
-    if (action === "task:read") {
-      return true;
-    }
-
-    // Task creation, editing details, deleting: OWNER and MANAGER only
-    if (action === "task:create" || action === "task:update" || action === "task:delete") {
-      return eventRole === "OWNER" || eventRole === "MANAGER";
-    }
-
-    // Schedule reading: All members
-    if (action === "schedule:read") {
-      return true;
-    }
-
-    // Schedule management: OWNER and MANAGER only
-    if (
-      action === "schedule:create" ||
-      action === "schedule:update" ||
-      action === "schedule:delete"
-    ) {
-      return eventRole === "OWNER" || eventRole === "MANAGER";
-    }
-
-    // Guest management: OWNER, MANAGER, and GUEST_MANAGER only
-    if (
-      action === "guest:create" ||
-      action === "guest:read" ||
-      action === "guest:update" ||
-      action === "guest:delete" ||
-      action === "guest:import" ||
-      action === "guest:invite"
-    ) {
-      return (
-        eventRole === "OWNER" ||
-        eventRole === "MANAGER" ||
-        eventRole === "GUEST_MANAGER"
-      );
-    }
-
-    // Vendor and Budget management: OWNER, MANAGER, and FINANCE only
-    if (
-      action === "vendor:create" ||
-      action === "vendor:read" ||
-      action === "vendor:update" ||
-      action === "vendor:delete" ||
-      action === "budget:read" ||
-      action === "budget:update" ||
-      action === "expense:create" ||
-      action === "expense:update" ||
-      action === "expense:delete"
-    ) {
-      return (
-        eventRole === "OWNER" ||
-        eventRole === "MANAGER" ||
-        eventRole === "FINANCE"
-      );
-    }
-
-    // Form and Response management:
-    // OWNER and MANAGER: build, publish, close, delete forms, read and delete responses
-    // GUEST_MANAGER: read forms and responses only
-    // Other members (FINANCE, VOLUNTEER) and non-members: no access
-    if (action === "form:read" || action === "form:response_read") {
-      return (
-        eventRole === "OWNER" ||
-        eventRole === "MANAGER" ||
-        eventRole === "GUEST_MANAGER"
-      );
-    }
-
-    if (
-      action === "form:create" ||
-      action === "form:update" ||
-      action === "form:delete" ||
-      action === "form:publish" ||
-      action === "form:close" ||
-      action === "form:response_delete"
-    ) {
-      return eventRole === "OWNER" || eventRole === "MANAGER";
-    }
-
-    // Document management:
-    // OWNER and MANAGER: upload, edit, download, delete everything.
-    // FINANCE: view and download documents in categories CONTRACT, INVOICE, AGREEMENT only; may upload in those categories; may not delete.
-    // All other members and non-members: no access.
+    // Document category check for FINANCE
     if (
       action === "document:create" ||
       action === "document:read" ||
@@ -289,35 +755,8 @@ export function can(
       return false;
     }
 
-    // Ticket & Order permissions
-    if (action === "ticket:read" || action === "order:read") {
-      return (
-        eventRole === "OWNER" ||
-        eventRole === "MANAGER" ||
-        eventRole === "FINANCE" ||
-        eventRole === "GUEST_MANAGER"
-      );
-    }
-
-    if (action === "ticket:create" || action === "ticket:update" || action === "ticket:delete") {
-      return eventRole === "OWNER" || eventRole === "MANAGER";
-    }
-
-    // Quick task status change:
-    // OWNER and MANAGER: any task
-    // VOLUNTEER: only tasks assigned to them
-    if (action === "task:status_change") {
-      if (eventRole === "OWNER" || eventRole === "MANAGER") {
-        return true;
-      }
-      if (eventRole === "VOLUNTEER") {
-        const assigneeId =
-          eventResource.assigneeId ||
-          (eventResource as { task?: { assigneeId?: string | null } }).task?.assigneeId;
-        return assigneeId === user.id;
-      }
-      return false;
-    }
+    // Role is granted in matrix
+    return true;
   }
 
   // Default deny

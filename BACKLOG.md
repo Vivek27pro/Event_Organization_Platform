@@ -72,3 +72,11 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] Custom typography / font selection for event themes
 - [ ] Custom email HTML themes matching event branding
 - [ ] Native PDF generation library for downloadable print tickets
+- [ ] Event ownership transfer workflow
+- [ ] Offline check-in mode with local IndexedDB sync
+- [ ] Check-in gates and multiple entry points / entrance zones
+- [ ] On-demand badge printing at door check-in
+- [ ] Ticket re-entry rules and temporary pass-out passes
+- [ ] Custom staff roles with granular per-action permissions
+- [ ] Single Sign-On (SSO / SAML / OIDC) for corporate event staff
+

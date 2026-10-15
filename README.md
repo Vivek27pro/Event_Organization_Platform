@@ -80,10 +80,13 @@ npm run dev
 - Open [http://localhost:3000/dashboard/events/[id]/forms](http://localhost:3000/dashboard/events/[id]/forms) — Event Forms tab (custom registration & feedback forms, public links, response inspector).
 - Open [http://localhost:3000/dashboard/events/[id]/documents](http://localhost:3000/dashboard/events/[id]/documents) — Event Documents tab (secure uploads, vendor contract linkage, quota tracker).
 - Open [http://localhost:3000/dashboard/events/[id]/tickets](http://localhost:3000/dashboard/events/[id]/tickets) — Event Tickets tab (ticket tiers, price & quantity limits, orders list).
-- Open [http://localhost:3000/dashboard/events/[id]/settings](http://localhost:3000/dashboard/events/[id]/settings) — Event Settings & Lifecycle tab (including Public Event Page slug, contact email, and RSVP link toggles).
+- Open [http://localhost:3000/dashboard/events/[id]/checkin](http://localhost:3000/dashboard/events/[id]/checkin) — Event Check-in tab (camera QR scanner, manual/USB code entry, live counters, guest check-in, undo).
+- Open [http://localhost:3000/dashboard/events/[id]/settings](http://localhost:3000/dashboard/events/[id]/settings) — Event Settings & Lifecycle tab (including Team Management, Role Matrix, Public Event Page slug, contact email).
 - Open [http://localhost:3000/dashboard/calendar](http://localhost:3000/dashboard/calendar) — Master Calendar (Month Grid & List views, includes vendor payment due milestones).
+- Open [http://localhost:3000/invite/[token]](http://localhost:3000/invite/[token]) — Team Invitation Acceptance page (email-verified gate, atomic membership creation).
 - Open [http://localhost:3000/e/[publicSlug]](http://localhost:3000/e/[publicSlug]) — Public Event Page (clean attendee-facing event overview, schedule, and free ticket checkout).
 - Open [http://localhost:3000/orders/[token]](http://localhost:3000/orders/[token]) — Attendee Order Confirmation page (ticket overview, secret online meeting URL for attendees).
+- Open [http://localhost:3000/t/[code]](http://localhost:3000/t/[code]) — Digital Ticket Pass with QR code.
 - Open [http://localhost:3000/rsvp/[token]](http://localhost:3000/rsvp/[token]) — Public Personal RSVP page (confirm/decline with party size).
 - Open [http://localhost:3000/join/[token]](http://localhost:3000/join/[token]) — Public General Registration page (capacity-checked, updates existing emails).
 - Open [http://localhost:3000/f/[publicId]](http://localhost:3000/f/[publicId]) — Public custom Form response page (validation, field types, anti-spam honeypot).
@@ -151,7 +154,68 @@ Verify Phase 6C (Server QR Generation, jsQR Decoding, Digital Ticket Page Securi
 npx tsx scripts/test-phase6c.ts
 ```
 
-### 7. Storage Consistency Audit (Non-destructive)
+Verify Phase 7A (Team Invites, Role Permissions Matrix, 20-Scan Concurrency Test, Check-in Results, Undo, Guest Door Check-in, Attention Rules 26-27):
+```bash
+npx tsx scripts/test-phase7a.ts
+```
+
+### 7. Testing Mobile Camera QR Check-in on a Phone
+
+The browser `navigator.mediaDevices.getUserMedia` API for camera access **strictly requires a secure context** (`https://` or `localhost`). Testing on a smartphone over a local Wi-Fi network requires HTTPS.
+
+Option A: **Cloudflare Tunnel / ngrok (Recommended)**
+```bash
+# In a separate terminal while `npm run dev` is running on port 3000:
+npx cloudflared tunnel --url http://localhost:3000
+# or:
+ngrok http 3000
+```
+Open the generated `https://*.trycloudflare.com` or `https://*.ngrok-free.app` URL on your phone's browser, sign in as an authorized staff member, and open the Check-in tab.
+
+Option B: **Chrome Android Port Forwarding**
+1. Connect phone to computer via USB with USB Debugging enabled.
+2. Open Chrome on computer and navigate to `chrome://inspect/#devices`.
+3. Set Port forwarding: Port `3000` -> `localhost:3000`.
+4. On phone Chrome, navigate to `http://localhost:3000` (Chrome treats `localhost` as a secure context).
+
+---
+
+## Role Permissions Matrix
+
+The platform enforces a single, authoritative permission matrix defined in [`src/lib/permissions.ts`](src/lib/permissions.ts). Both server-side authorization (`can()`) and the UI "What can each role do?" table in event settings read from this exact matrix:
+
+| Action / Capability | OWNER | MANAGER | FINANCE | GUEST_MANAGER | VOLUNTEER | Non-Member |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Manage Team & Invites** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Delete Event** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Cancel Event** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Edit Event Details** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Customize Theme & Branding** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **View Tasks** | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **Edit / Assign All Tasks** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Change Own Task Status** | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
+| **View Schedule** | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **Edit Schedule** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **View Guests** | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+| **Edit Guests & Send RSVPs** | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+| **View Vendors & Pipeline** | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **Edit Vendors & Contracts** | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **View Budget & Expenses** | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **Edit Budget & Log Expenses** | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **View Forms & Responses** | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+| **Edit Forms** | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+| **View Documents** | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **Upload Documents** | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **View Ticket Tiers & Sales** | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **Edit Ticket Tiers** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **View Payment Transactions** | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **Door Ticket Check-in** | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ |
+| **Door Guest List Check-in** | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+| **Undo Ticket Check-in** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+
+---
+
+### 8. Storage Consistency Audit (Non-destructive)
 
 To inspect local disk storage against database records and report any untracked or missing files without deleting anything:
 ```bash

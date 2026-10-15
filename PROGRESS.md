@@ -12,9 +12,10 @@
 - **Phase 5B — Documents & Attachments**: Secure document center with StorageProvider architecture outside web root (`STORAGE_DIR`), magic-byte content validation, traversal-safe 32-hex keys, 10MB/50-file/200MB limits, authenticated stream downloads, generic 404 for unauthorized requests, orphan audit script, vendor document count resolution, Control Center metrics, attention rules (19 & 20), and strict role gates (FINANCE restricted to contracts/invoices).
 - **Phase 6A — Ticket Types, Public Event Page & Free Registration**: Ticket type management (free & paid preview with integer paise and ₹1L max), public event page (`/e/[publicSlug]`) with schedule & organizer contact, public free checkout with anti-spam honeypot and rate limiting, deterministic idempotent order access token derivation, confirmation page (`/orders/[token]`) with online meeting link protection, strict parameterized `SELECT ... FOR UPDATE` row locks preventing overselling, shared capacity calculation between guests and tickets, attention rules 21-24, and strict buyer PII protection.
 - **Phase 6C — Digital Ticket QR, My Tickets & Event Customization**: Digital ticket page (`/t/[code]`) with server-side QR generation (`qrcode`), print-friendly styles, generic 404 security view, meeting link protection, and status handling (`VALID`, `USED`, `CANCELLED`); order page ticket pass list with pre-event attendee holder name editing; My Tickets dashboard (`/dashboard/my-tickets`) with email verification gate; passwordless lookup flow (`/my-tickets`) with 30-minute expiring hashed tokens (`TicketLookupToken`); event theme & visual customization (accent colors, 6 swatches, theme mode, tagline, banner URL) with WCAG 2.1 AA 4.5:1 contrast calculations and safe CSS custom variables; Attention Rule 25 (published event without banner); and token pruning script (`scripts/cleanup-lookup-tokens.ts`).
+- **Phase 7A — Team Invites & QR Check-in**: Team invite management with SHA-256 hashed 7-day tokens and 20-member cap; verified-email invite acceptance flow (`/invite/[token]`) with relative return URL validation and privacy protection; unified explicit 26-action `ROLE_PERMISSIONS_MATRIX` and dynamic capability matrix in settings; door check-in dashboard (`/dashboard/events/[id]/checkin`) with native `BarcodeDetector` camera scanner and pure-JS `jsQR` fallback, manual & USB barcode entry, audio/haptic signals, and high-contrast color-blind friendly states; atomic conditional check-in writes with concurrency lock; door attendee guest-list check-in (marking `ATTENDED`); undo check-in restricted to OWNER/MANAGER with zero-PII audit logging; live check-in counters polling every 10s; Control Center check-in metric card and attention rules 26 & 27.
 
 ## Current Phase
-- **Phase 7A — Team Invites & QR Check-in**: (In progress — team invitations via email links, role management, unified permission matrix, gatekeeper check-in UI with camera QR scanner & manual code entry, attendee guest-list check-in, undo check-in).
+- **Phase 7B — Notifications & Analytics**: (Next — in-app / email notifications & event analytics).
 
 ## Roadmap Note
 - **Phase 4A**: Guests & RSVP (Completed)
@@ -25,7 +26,7 @@
   - **Phase 6A**: Ticket Types, Public Event Page & FREE Registration (Completed)
   - **Phase 6C**: Digital Ticket QR, My Tickets Page & Event Page Customization (Completed)
 - **Phase 7**: Event Operations & Attendee Experience
-  - **Phase 7A**: Team Invites & QR Check-in (In Progress)
+  - **Phase 7A**: Team Invites & QR Check-in (Completed)
   - **Phase 7B**: Notifications & Analytics (Next)
 - **Phase 8**: Public Event Discovery
 - **Phase 9**: AI Co-Pilot & Automation
