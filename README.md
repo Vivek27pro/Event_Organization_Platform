@@ -255,6 +255,74 @@ The platform enforces a single, authoritative permission matrix defined in [`src
 | **Undo Ticket Check-in** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **View Analytics Tab** | ✅ | ✅ | ✅ (budget/vendors only) | ✅ (guests/tickets/forms only) | ❌ | ❌ |
 | **Use AI Co-Pilot & Generate Plan** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Check Event Readiness & Apply Fixes** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **View Control Center Smart Nudges** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+
+---
+
+## Event Readiness, Timeline & Smart Nudges (Phase 8B)
+
+The platform provides a suite of co-pilot features designed to guide organizers through planning milestones and ensure all critical logistics are addressed before event day.
+
+### 1. "Check My Event" Readiness Engine
+
+The Readiness Engine (`src/features/readiness/`) is **100% rule-based**, operates with **zero AI provider calls**, and costs nothing to run:
+- **Comprehensive Catalog:** Evaluates over 16 checks across 9 operational modules (Basics, Location, Planning, Audience, Tickets, Vendors by Category, Safety & Operations, Budget, and Event-Day Check-in).
+- **Category-Tailored Vendor Coverage:** Automatically maps vendor checks by category (e.g., weddings require Catering, Photography, Decoration, and Venue; concerts require Security, Equipment, and DJ/Music; corporate events require Venue and Catering).
+- **Weighted Integer Score:** Score is calculated as `(Passed Weights / Applicable Weights) * 100`, rounded down. If no checks apply, the score is reported as `null`.
+- **Score Tiers:**
+  - `0 - 39%`: "Just starting"
+  - `40 - 69%`: "Getting there"
+  - `70 - 89%`: "Almost ready"
+  - `90 - 100%`: "Ready"
+- **Mandatory Guard:** The UI always displays the disclaimer: *"This is a checklist guide, not a guarantee."*
+- **Snapshots & Rate Limiting:** Each check saves an audit snapshot in `ReadinessSnapshot`. Older snapshots beyond the latest 50 per event are automatically pruned. Checks are rate-limited to 30 per user per hour.
+
+### 2. Rule-Based Fixes ("Fix with AI")
+
+Clicking "Fix" on a missing item opens a review panel with proposed tasks, vendor placeholders (status `POTENTIAL`, cost ₹0), or form templates:
+- Reuses the Phase 8A human-in-the-loop recommendation pipeline (`type: CHECK`).
+- Proactively flags duplicates against existing tasks/vendors/forms.
+- Calculates relative deadlines (falling back to "no deadline" with a note if in the past).
+- Concurrent acceptance requests are serialized via `SELECT ... FOR UPDATE` row locks, guaranteeing double-click protection.
+
+### 3. Optional AI "Explain"
+
+Clicking "Explain what to do" generates brief, actionable guidance next to missing items:
+- Only available when an AI provider is configured (mock provider in development).
+- **Strict Context Whitelist:** LLM receives **only** category name, mode, days to start, expected attendee count, and the list of failed check IDs with static labels. Zero organizer text, tasks, guests, or financial records are transmitted.
+- **Session-Only Storage:** AI tips are displayed in memory and **never** persisted to the database.
+
+### 4. Event Timeline Generator
+
+The Timeline Generator (`src/features/timeline/`) turns the event start date into a structured milestone countdown:
+- **Milestones:** 90, 60, 30, 14, 7, 1 days before, event day, and 1 day after (wrap-up).
+- **Whole-Day UTC Math:** Accurate across month boundaries, year boundaries, and leap days (Feb 29).
+- **Past Milestones:** Milestones whose dates have passed are marked "Passed" and their tasks are omitted.
+- **Compressed Timeline:** Events starting in under 30 days display a compressed notice with earlier milestones merged into "This week".
+- **Batch Creation:** Organizers can review and create milestone tasks using the same duplicate-checked pipeline (`type: TIMELINE`).
+
+### 5. Smart Nudges on the Control Center
+
+The Control Center Overview displays up to 3 prioritized nudges (`src/features/nudges/`):
+- Dynamic context: Nearest unfinished timeline milestone, top critical missing check, or celebratory banner (score >= 90%).
+- Real numbers: Includes days remaining and specific action items.
+- **7-Day Dismissal:** Any nudge can be dismissed per user for 7 days (`NudgeDismissal` table).
+- Zero page-load AI calls: Runs purely on cheap aggregated counts.
+
+### 6. Editing Check Catalog & Templates
+
+To modify or extend the co-pilot logic:
+- **Readiness Checks:** Edit `READINESS_CATALOG` in [`src/features/readiness/catalog.ts`](src/features/readiness/catalog.ts).
+- **Category Vendor Mappings:** Edit `CATEGORY_VENDOR_REQUIREMENTS` in [`src/features/readiness/catalog.ts`](src/features/readiness/catalog.ts).
+- **Timeline Milestones & Tasks:** Edit `BASE_MILESTONES` and `CATEGORY_SPECIFIC_TASKS` in [`src/features/timeline/templates.ts`](src/features/timeline/templates.ts).
+
+### 7. Automated Verification
+
+Run the Phase 8B test suite (covering catalog logic, fix concurrency, 50-snapshot cap, timeline leap days, nudges 7-day dismissal, explain allowlist, and zero page-load AI assertion):
+```bash
+npx tsx scripts/test-phase8b.ts
+```
 
 ---
 

@@ -31,6 +31,29 @@ export class MockAIProvider implements AIProvider {
   isLocal = true;
 
   async generateStructured(params: GenerateStructuredParams): Promise<GenerateStructuredResult> {
+    if (params.schemaName === "readiness_explain") {
+      let failedList: Array<{ id: string; label: string }> = [];
+      try {
+        const parsed = JSON.parse(params.user);
+        if (Array.isArray(parsed.failedChecks)) {
+          failedList = parsed.failedChecks;
+        }
+      } catch {
+        // ignore
+      }
+
+      const tips = failedList.slice(0, 10).map((fc) => ({
+        checkId: fc.id,
+        tip: `Review ${fc.label.toLowerCase()} requirements and complete recommended action items before event day.`,
+      }));
+
+      return {
+        rawText: JSON.stringify({ tips }),
+        provider: this.name,
+        model: this.model,
+      };
+    }
+
     const textLower = params.user.toLowerCase();
 
     // Check if prompt injection is simulated in tests to demonstrate safety

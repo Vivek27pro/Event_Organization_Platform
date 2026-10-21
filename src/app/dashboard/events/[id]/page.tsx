@@ -38,8 +38,14 @@ import {
   Video,
   CalendarDays,
   BarChart3,
+  ClipboardCheck,
 } from "lucide-react";
 import { computeEventOccupancy } from "@/features/tickets/validation";
+import { buildEventReadinessFacts } from "@/features/readiness/facts";
+import { evaluateReadiness, getReadinessScoreLabel } from "@/features/readiness/catalog";
+import { getSmartNudges } from "@/features/nudges/rules";
+import { SmartNudgesCard } from "@/components/nudges/smart-nudges-card";
+import { SmartNudge } from "@/features/nudges/types";
 
 interface OverviewPageProps {
   params: Promise<{ id: string }>;
@@ -152,6 +158,15 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
           },
         },
       },
+      readinessSnapshots: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { id: true, score: true, createdAt: true },
+      },
+      nudgeDismissals: {
+        where: { userId: sessionUser.id, dismissedUntil: { gt: new Date() } },
+        select: { nudgeKey: true },
+      },
       _count: {
         select: {
           aiRecommendations: true,
@@ -237,9 +252,24 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
     teamMembers: event.members.map((m) => ({ userId: m.userId, role: m.role })),
     invites: event.invites,
     aiRecommendationsCount: event._count?.aiRecommendations ?? 0,
+    latestReadinessSnapshotCreatedAt: event.readinessSnapshots?.[0]?.createdAt ?? null,
     userRole: role,
     now,
   });
+
+  const canSeeReadiness = can(sessionUser, "readiness:use", event);
+  const canSeeNudges = can(sessionUser, "nudges:view", event);
+  const latestSnapshot = event.readinessSnapshots?.[0] ?? null;
+
+  let smartNudges: SmartNudge[] = [];
+  if (canSeeNudges) {
+    const readinessFacts = await buildEventReadinessFacts(event.id, now);
+    if (readinessFacts) {
+      const evalResult = evaluateReadiness(readinessFacts);
+      const dismissedKeys = new Set(event.nudgeDismissals?.map((d) => d.nudgeKey) ?? []);
+      smartNudges = getSmartNudges(readinessFacts, evalResult, now, dismissedKeys);
+    }
+  }
 
   const formattedDate = event.startsAt
     ? new Intl.DateTimeFormat("en-US", {
@@ -262,8 +292,8 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
         </div>
       )}
 
-      {/* Top 5 Metrics Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      {/* Metrics Cards */}
+      <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-4", canSeeReadiness ? "lg:grid-cols-3 xl:grid-cols-6" : "lg:grid-cols-5")}>
         {/* Metric 1: Timeline / Days Remaining */}
         <Card className="relative overflow-hidden border-border/80 bg-card/60 backdrop-blur-xs">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
@@ -371,7 +401,59 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
             </p>
           </CardContent>
         </Card>
+
+        {/* Metric 6: Readiness Score (OWNER & MANAGER only) */}
+        {canSeeReadiness && (
+          <Card className="relative overflow-hidden border-border/80 bg-card/60 backdrop-blur-xs">
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Readiness Score
+              </CardTitle>
+              <ClipboardCheck className="h-4 w-4 text-primary" />
+            </CardHeader>
+            <CardContent className="space-y-1">
+              {latestSnapshot && latestSnapshot.score !== null ? (
+                <>
+                  <div className="text-2xl font-bold tracking-tight text-foreground flex items-baseline gap-2">
+                    <span>{latestSnapshot.score}%</span>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {getReadinessScoreLabel(latestSnapshot.score)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground truncate">
+                    Checked {new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(latestSnapshot.createdAt))} •{" "}
+                    <Link
+                      href={`/dashboard/events/${event.id}/readiness`}
+                      className="text-primary hover:underline font-medium"
+                    >
+                      View check →
+                    </Link>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold tracking-tight text-foreground">
+                    Not checked yet
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    <Link
+                      href={`/dashboard/events/${event.id}/readiness`}
+                      className="text-primary hover:underline font-medium inline-flex items-center gap-1"
+                    >
+                      Run check now →
+                    </Link>
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
+
+      {/* Smart Nudges Section (OWNER & MANAGER only) */}
+      {canSeeNudges && smartNudges.length > 0 && (
+        <SmartNudgesCard eventId={event.id} initialNudges={smartNudges} />
+      )}
 
       {/* Attention Required Section */}
       <Card className="border-border/80 bg-card/60 backdrop-blur-xs">

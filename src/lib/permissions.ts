@@ -62,6 +62,10 @@ export type Action =
   | "checkin:undo"
   | "ai:use"
   | "ai.use"
+  | "readiness:use"
+  | "readiness.use"
+  | "nudges:view"
+  | "nudges.view"
   | (string & {});
 
 export type RoleCapabilityValue = boolean | "conditional";
@@ -463,6 +467,21 @@ export const ROLE_PERMISSIONS_MATRIX: PermissionDefinition[] = [
     description: "Use AI to generate event task, vendor, budget, and form recommendations",
     roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
   },
+  // Readiness & Smart Nudges (Phase 8B)
+  {
+    action: "readiness:use",
+    category: "Co-Pilot",
+    label: "Check Event Readiness & Fix Items",
+    description: "Run readiness audits and generate fix items or timeline milestones",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "nudges:view",
+    category: "Co-Pilot",
+    label: "View Co-Pilot Smart Nudges",
+    description: "View and dismiss time-sensitive event advice on the Control Center",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
 ];
 
 /**
@@ -607,6 +626,17 @@ export const ROLE_CAPABILITIES_DISPLAY: GroupedRoleCapability[] = [
       VOLUNTEER: "No access",
     },
   },
+  {
+    feature: "Event Readiness & Timeline",
+    category: "Co-Pilot",
+    roles: {
+      OWNER: "Check score, fix missing items & create timeline",
+      MANAGER: "Check score, fix missing items & create timeline",
+      FINANCE: "No access",
+      GUEST_MANAGER: "No access",
+      VOLUNTEER: "No access",
+    },
+  },
 ];
 
 export interface UserPermissionContext {
@@ -665,6 +695,10 @@ function normalizeAction(action: Action): Action {
       return "task:read";
     case "ai.use":
       return "ai:use";
+    case "readiness.use":
+      return "readiness:use";
+    case "nudges.view":
+      return "nudges:view";
     default:
       return action;
   }

@@ -94,4 +94,10 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] Dynamic budget re-forecasting based on live vendor invoices and quote changes
 - [ ] Organization-specific model fine-tuning and retrieval-augmented generation (RAG) with vector embeddings
 - [ ] LLM token usage meters, per-organization cost tracking, and quota budgets
+- [ ] AI-personalized timeline scheduling tailored to specific organizer prompts and themes
+- [ ] Cross-event readiness benchmarks comparing readiness scores across organizations and categories
+- [ ] Weekly digest emails summarizing readiness score, missing items, and approaching milestones
+- [ ] Custom organization checklist builder to define custom readiness rules per account
+- [ ] Browser Web Push notifications for Smart Nudges and critical deadline alerts
+- [ ] AI design suggestions for event marketing assets, color palettes, and themes
 

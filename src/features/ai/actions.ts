@@ -385,7 +385,7 @@ export async function acceptRecommendationItemAction(input: {
     }
 
     const event = item.recommendation.event;
-    if (!can(user, "ai.use", event)) {
+    if (!can(user, "ai.use", event) && !can(user, "readiness.use", event)) {
       return { success: false, error: "Forbidden: Only OWNER and MANAGER can accept suggestions." };
     }
 
@@ -421,9 +421,17 @@ export async function acceptRecommendationItemAction(input: {
         const finalTitle = (input.editedTitle || (payload.title as string)).slice(0, 120).trim();
         const finalPriority = input.editedPriority || (payload.priority as TaskPriority) || "MEDIUM";
         const finalDesc = payload.description ? String(payload.description).slice(0, 300) : null;
-        const days = Number(payload.daysBeforeEvent) || 0;
 
-        const { deadline } = calculateTaskDeadline(event.startsAt, days);
+        let taskDeadline: Date | null = null;
+        if (payload.deadline && typeof payload.deadline === "string") {
+          taskDeadline = new Date(payload.deadline);
+          if (isNaN(taskDeadline.getTime()) || taskDeadline < new Date()) {
+            taskDeadline = null;
+          }
+        } else {
+          const days = Number(payload.daysBeforeEvent) || 0;
+          taskDeadline = calculateTaskDeadline(event.startsAt, days).deadline;
+        }
 
         const createdTask = await tx.task.create({
           data: {
@@ -432,7 +440,7 @@ export async function acceptRecommendationItemAction(input: {
             description: finalDesc,
             priority: finalPriority,
             status: "TODO",
-            deadline,
+            deadline: taskDeadline,
             createdById: user.id,
           },
         });
@@ -538,7 +546,25 @@ export async function acceptRecommendationItemAction(input: {
       return { updated, createdEntityId };
     });
 
+    if (item.recommendation.type === "CHECK") {
+      const recResult = (item.recommendation.result || {}) as Record<string, unknown>;
+      const checkId = recResult.checkId ? String(recResult.checkId) : "unknown";
+      await logAuditEvent({
+        userId: user.id,
+        action: "readiness:fix_applied",
+        entityType: "EVENT",
+        entityId: event.id,
+        metadata: {
+          checkId,
+          kind: item.kind,
+          count: 1,
+        },
+      });
+    }
+
     revalidatePath(`/dashboard/events/${event.id}/ai`);
+    revalidatePath(`/dashboard/events/${event.id}/readiness`);
+    revalidatePath(`/dashboard/events/${event.id}`);
     return { success: true, item: result.updated, createdEntityId: result.createdEntityId };
   } catch (error: unknown) {
     if (error instanceof Error) {
@@ -587,7 +613,7 @@ export async function rejectRecommendationItemAction(itemId: string) {
       return { success: false, error: "Item not found." };
     }
 
-    if (!can(user, "ai.use", item.recommendation.event)) {
+    if (!can(user, "ai.use", item.recommendation.event) && !can(user, "readiness.use", item.recommendation.event)) {
       return { success: false, error: "Forbidden: Access denied." };
     }
 
@@ -605,6 +631,7 @@ export async function rejectRecommendationItemAction(itemId: string) {
     });
 
     revalidatePath(`/dashboard/events/${item.recommendation.eventId}/ai`);
+    revalidatePath(`/dashboard/events/${item.recommendation.eventId}/readiness`);
     return { success: true, item: updated };
   } catch (error) {
     console.error("[rejectRecommendationItemAction] Error:", error);
@@ -638,7 +665,7 @@ export async function bulkAcceptRecommendationItemsAction(input: {
       return { success: false, error: "Recommendation not found." };
     }
 
-    if (!can(user, "ai.use", rec.event)) {
+    if (!can(user, "ai.use", rec.event) && !can(user, "readiness.use", rec.event)) {
       return { success: false, error: "Forbidden: Access denied." };
     }
 
@@ -668,6 +695,7 @@ export async function bulkAcceptRecommendationItemsAction(input: {
     }
 
     revalidatePath(`/dashboard/events/${rec.eventId}/ai`);
+    revalidatePath(`/dashboard/events/${rec.eventId}/readiness`);
     return { success: true, acceptedCount };
   } catch (error) {
     console.error("[bulkAcceptRecommendationItemsAction] Error:", error);

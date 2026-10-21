@@ -236,6 +236,8 @@ model User {
   notificationPreferences NotificationPreference[]
   aiRecommendations    AIRecommendation[]       @relation("CreatedRecommendations")
   decidedAiItems       AIRecommendationItem[]   @relation("DecidedRecommendations")
+  createdReadinessSnapshots ReadinessSnapshot[] @relation("CreatedReadinessSnapshots")
+  nudgeDismissals           NudgeDismissal[]
   auditLogs            AuditLog[]
 
   @@map("users")
@@ -335,6 +337,8 @@ model Event {
   invites       EventInvite[]
   notifications Notification[]
   aiRecommendations AIRecommendation[]
+  readinessSnapshots ReadinessSnapshot[]
+  nudgeDismissals    NudgeDismissal[]
 
   @@index([ownerId])
   @@index([categoryId])
@@ -799,6 +803,8 @@ model NotificationPreference {
 
 enum AIRecommendationType {
   PLAN
+  CHECK
+  TIMELINE
 }
 
 enum AIRecommendationStatus {
@@ -857,6 +863,40 @@ model AIRecommendationItem {
   @@index([recommendationId, status])
   @@map("ai_recommendation_items")
 }
+
+model ReadinessSnapshot {
+  id              String   @id @default(cuid())
+  eventId         String   @map("event_id")
+  createdById     String   @map("created_by_id")
+  score           Int?     @map("score")
+  passedCount     Int      @map("passed_count")
+  applicableCount Int      @map("applicable_count")
+  failedIds       Json     @map("failed_ids")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdBy User  @relation("CreatedReadinessSnapshots", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([eventId, createdAt(sort: Desc)])
+  @@map("readiness_snapshots")
+}
+
+model NudgeDismissal {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  eventId        String   @map("event_id")
+  nudgeKey       String   @map("nudge_key")
+  dismissedUntil DateTime @map("dismissed_until")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventId, nudgeKey])
+  @@index([eventId, userId])
+  @@map("nudge_dismissals")
+}
+
 
 
 

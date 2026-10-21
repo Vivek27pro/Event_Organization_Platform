@@ -108,6 +108,7 @@ export interface AttentionContextParams {
   teamMembers?: TeamMemberAttentionInput[];
   invites?: EventInviteAttentionInput[];
   aiRecommendationsCount?: number;
+  latestReadinessSnapshotCreatedAt?: Date | string | null;
   userRole?: string;
   now?: Date;
 }
@@ -280,6 +281,7 @@ export function getEventAttentionItems(
   let invites: EventInviteAttentionInput[] | undefined = undefined;
   let aiRecommendationsCount: number | undefined = undefined;
   let userRole: string | undefined = undefined;
+  let latestReadinessSnapshotCreatedAt: Date | string | null | undefined = undefined;
   let now: Date = new Date();
 
   if ("event" in eventOrParams && eventOrParams.event) {
@@ -298,6 +300,7 @@ export function getEventAttentionItems(
     teamMembers = p.teamMembers;
     invites = p.invites;
     aiRecommendationsCount = p.aiRecommendationsCount;
+    latestReadinessSnapshotCreatedAt = p.latestReadinessSnapshotCreatedAt;
     userRole = p.userRole;
     if (p.now) now = p.now;
   } else {
@@ -895,6 +898,28 @@ export function getEventAttentionItems(
         href: `/dashboard/events/${event.id}/ai`,
         linkText: "Generate Plan",
       });
+    }
+  }
+
+  // Rule 29: OWNER/MANAGER only, "Readiness not checked in the last 14 days" for PUBLISHED events starting in under 30 days (info)
+  if (isOwnerOrManager && event.status === "PUBLISHED" && event.startsAt) {
+    const startMs = new Date(event.startsAt).getTime();
+    const diffMs = startMs - now.getTime();
+    if (diffMs > 0 && diffMs < THIRTY_DAYS_MS) {
+      const notCheckedRecently =
+        !latestReadinessSnapshotCreatedAt ||
+        now.getTime() - new Date(latestReadinessSnapshotCreatedAt).getTime() >= FOURTEEN_DAYS_MS;
+
+      if (notCheckedRecently) {
+        items.push({
+          id: "readiness_not_checked_recently",
+          title: "Readiness Check Recommended",
+          message: "This event is published and starts in under 30 days, but readiness hasn't been checked in over 14 days.",
+          severity: "info",
+          href: `/dashboard/events/${event.id}/readiness`,
+          linkText: "Check Readiness",
+        });
+      }
     }
   }
 
