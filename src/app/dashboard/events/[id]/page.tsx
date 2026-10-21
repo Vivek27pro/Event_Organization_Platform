@@ -152,6 +152,11 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
           },
         },
       },
+      _count: {
+        select: {
+          aiRecommendations: true,
+        },
+      },
     },
   });
 
@@ -231,6 +236,8 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
     ticketsCompletedCount: totalTicketsSold,
     teamMembers: event.members.map((m) => ({ userId: m.userId, role: m.role })),
     invites: event.invites,
+    aiRecommendationsCount: event._count?.aiRecommendations ?? 0,
+    userRole: role,
     now,
   });
 

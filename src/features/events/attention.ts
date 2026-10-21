@@ -107,6 +107,8 @@ export interface AttentionContextParams {
   ticketsCompletedCount?: number;
   teamMembers?: TeamMemberAttentionInput[];
   invites?: EventInviteAttentionInput[];
+  aiRecommendationsCount?: number;
+  userRole?: string;
   now?: Date;
 }
 
@@ -276,6 +278,8 @@ export function getEventAttentionItems(
   let ticketsCompletedCount: number | undefined = undefined;
   let teamMembers: TeamMemberAttentionInput[] | undefined = undefined;
   let invites: EventInviteAttentionInput[] | undefined = undefined;
+  let aiRecommendationsCount: number | undefined = undefined;
+  let userRole: string | undefined = undefined;
   let now: Date = new Date();
 
   if ("event" in eventOrParams && eventOrParams.event) {
@@ -293,6 +297,8 @@ export function getEventAttentionItems(
     ticketsCompletedCount = p.ticketsCompletedCount;
     teamMembers = p.teamMembers;
     invites = p.invites;
+    aiRecommendationsCount = p.aiRecommendationsCount;
+    userRole = p.userRole;
     if (p.now) now = p.now;
   } else {
     event = eventOrParams as EventAttentionInput;
@@ -864,6 +870,30 @@ export function getEventAttentionItems(
         severity: "info",
         href: `/dashboard/events/${event.id}/settings`,
         linkText: "Review Invites",
+      });
+    }
+  }
+
+  // Rule 28: OWNER/MANAGER only, "No tasks yet and no AI plan generated" for a DRAFT or PUBLISHED event starting in more than 7 days (info, links to the AI tab)
+  const isOwnerOrManager = !userRole || userRole === "OWNER" || userRole === "MANAGER";
+  if (
+    isOwnerOrManager &&
+    (event.status === "DRAFT" || event.status === "PUBLISHED") &&
+    event.startsAt &&
+    tasks.length === 0 &&
+    (aiRecommendationsCount === undefined || aiRecommendationsCount === 0)
+  ) {
+    const startMs = new Date(event.startsAt).getTime();
+    const diffMs = startMs - now.getTime();
+    const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+    if (diffMs > SEVEN_DAYS_MS) {
+      items.push({
+        id: "no_tasks_no_ai_plan",
+        title: "No Tasks or AI Plan Generated",
+        message: "This event has no tasks created yet and no AI plan generated. Generate an automated plan to get started.",
+        severity: "info",
+        href: `/dashboard/events/${event.id}/ai`,
+        linkText: "Generate Plan",
       });
     }
   }

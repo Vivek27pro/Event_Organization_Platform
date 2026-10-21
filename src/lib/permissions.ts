@@ -60,6 +60,8 @@ export type Action =
   | "checkin:tickets"
   | "checkin:guests"
   | "checkin:undo"
+  | "ai:use"
+  | "ai.use"
   | (string & {});
 
 export type RoleCapabilityValue = boolean | "conditional";
@@ -453,6 +455,14 @@ export const ROLE_PERMISSIONS_MATRIX: PermissionDefinition[] = [
     description: "Reset accidental ticket check-in back to VALID",
     roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
   },
+  // AI Co-Pilot (Phase 8A)
+  {
+    action: "ai:use",
+    category: "AI",
+    label: "Generate AI Event Plan",
+    description: "Use AI to generate event task, vendor, budget, and form recommendations",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
 ];
 
 /**
@@ -653,6 +663,8 @@ function normalizeAction(action: Action): Action {
       return "budget:read";
     case "tasks:view":
       return "task:read";
+    case "ai.use":
+      return "ai:use";
     default:
       return action;
   }

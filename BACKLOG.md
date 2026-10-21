@@ -87,4 +87,11 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] CSV and PDF export for event analytics metrics and charts
 - [ ] Custom date range selector and period comparisons (e.g., MoM, YoY)
 - [ ] Cross-event dashboard home page and organizer KPI rollups (Phase 9)
+- [ ] Interactive conversational AI chatbot / assistant interface
+- [ ] Streaming LLM token responses (Server-Sent Events / React streaming)
+- [ ] AI image and poster/banner design generation
+- [ ] Automated invitation email and marketing copywriting generator
+- [ ] Dynamic budget re-forecasting based on live vendor invoices and quote changes
+- [ ] Organization-specific model fine-tuning and retrieval-augmented generation (RAG) with vector embeddings
+- [ ] LLM token usage meters, per-organization cost tracking, and quota budgets
 

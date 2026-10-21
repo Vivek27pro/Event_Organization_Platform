@@ -82,6 +82,7 @@ npm run dev
 - Open [http://localhost:3000/dashboard/events/[id]/tickets](http://localhost:3000/dashboard/events/[id]/tickets) — Event Tickets tab (ticket tiers, price & quantity limits, orders list).
 - Open [http://localhost:3000/dashboard/events/[id]/checkin](http://localhost:3000/dashboard/events/[id]/checkin) — Event Check-in tab (camera QR scanner, manual/USB code entry, live counters, guest check-in, undo).
 - Open [http://localhost:3000/dashboard/events/[id]/analytics](http://localhost:3000/dashboard/events/[id]/analytics) — Event Analytics tab (headcount, ticket sales, check-in rate, vendor budget, accessible SVG charts, section permissions).
+- Open [http://localhost:3000/dashboard/events/[id]/ai](http://localhost:3000/dashboard/events/[id]/ai) — AI Co-Pilot tab (AI Plan Generator proposing tasks, vendors, budget allocations & forms; review individually or bulk).
 - Open [http://localhost:3000/dashboard/notifications](http://localhost:3000/dashboard/notifications) — In-app Notifications list (paginated, unread/all filters, per-item read/unread/delete).
 - Open [http://localhost:3000/dashboard/notifications/settings](http://localhost:3000/dashboard/notifications/settings) — Notification Preferences (toggle Activity, Reminders, Team categories).
 - Open [http://localhost:3000/dashboard/events/[id]/settings](http://localhost:3000/dashboard/events/[id]/settings) — Event Settings & Lifecycle tab (including Team Management, Role Matrix, Public Event Page slug, contact email).
@@ -253,10 +254,71 @@ The platform enforces a single, authoritative permission matrix defined in [`src
 | **Door Guest List Check-in** | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
 | **Undo Ticket Check-in** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **View Analytics Tab** | ✅ | ✅ | ✅ (budget/vendors only) | ✅ (guests/tickets/forms only) | ❌ | ❌ |
+| **Use AI Co-Pilot & Generate Plan** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 
 ---
 
-### 9. Storage Consistency Audit (Non-destructive)
+## AI Event Co-Pilot (Phase 8A)
+
+The platform includes a safe, provider-agnostic AI layer with human-in-the-loop review. The organizer describes their event vision; the AI suggests tasks with relative deadlines, vendor service categories, budget percentage splits, and tailored form templates.
+
+### 1. Provider Configuration
+
+Configure your chosen provider in `.env`:
+
+```env
+# Option A: Mock Provider (Default, zero external calls, ideal for local development & automated tests)
+AI_PROVIDER="mock"
+
+# Option B: Local Ollama (Self-hosted open source models, no cloud data transmission)
+AI_PROVIDER="ollama"
+AI_BASE_URL="http://localhost:11434"
+AI_MODEL="llama3.1:8b"
+
+# Option C: Hosted OpenAI-Compatible (OpenAI, Groq, Mistral, Together, etc.)
+AI_PROVIDER="openai_compatible"
+AI_BASE_URL="https://api.openai.com/v1"
+AI_MODEL="gpt-4o-mini"
+AI_API_KEY="sk-..."
+```
+
+> [!NOTE]
+> When `AI_PROVIDER="mock"`, the system deterministically analyzes keywords (e.g. "wedding", "hackathon", "corporate", "concert") to return realistic, context-specific items without requiring API keys or internet access.
+
+### 2. Privacy & Safety Guarantees
+
+- **Strict Whitelist Context:** The AI only receives basic event parameters (name, category, format, expected headcount, total budget, startsAt/endsAt).
+- **Zero Attendee / Financial PII:** Guest lists, attendee names, ticket buyer contacts, team member details, and payment transactions are **never** included in prompts sent to the LLM.
+- **Regex PII Redaction:** Free-text event descriptions are automatically sanitized before submission; email addresses, phone numbers, and names are stripped or redacted.
+- **Audit Logging Privacy:** The immutable `AuditLog` records only execution metadata (provider name, suggestion counts, timestamps) and never logs prompt text or raw AI output.
+- **Human-in-the-Loop Review:** Suggestions are purely advisory. No tasks, vendors, budgets, or forms are created automatically; organizers review every item and accept/reject them individually or in bulk.
+- **Pessimistic Concurrency:** Concurrent acceptance calls are protected by database row-level locking (`SELECT ... FOR UPDATE`), preventing duplicate entity creation if rapid double-clicks occur.
+
+### 3. Automated Verification
+
+Run the comprehensive 11-step automated verification suite:
+```bash
+npx tsx scripts/test-phase8a.ts
+```
+
+---
+
+## Production Security: Cron Secret Hardening
+
+The cron endpoint `/api/cron/run-reminders` processes due reminders and vendor payment notifications.
+
+In development (`NODE_ENV=development`), convenient default tokens are permitted. In **production** (`NODE_ENV=production`):
+- `CRON_SECRET` **must** be set and at least 32 characters long.
+- Known development placeholders (e.g. `dev-cron-secret-change-in-production`, `change-me-in-production`, etc.) are actively rejected with an HTTP 500 error.
+
+Generate a cryptographically strong secret:
+```bash
+openssl rand -hex 32
+```
+
+---
+
+### Storage Consistency Audit (Non-destructive)
 
 To inspect local disk storage against database records and report any untracked or missing files without deleting anything:
 ```bash

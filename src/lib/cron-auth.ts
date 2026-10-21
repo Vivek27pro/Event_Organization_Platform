@@ -7,19 +7,6 @@ export interface CronAuthResult {
   rateLimited?: boolean;
 }
 
-/**
- * Validates request authentication for CRON endpoints.
- * Enforces constant-time comparison on CRON_SECRET and rate limits failed attempts by IP.
- */
-export function verifyCronAuth(request: Request): CronAuthResult {
-  const clientIp = getClientIp(request.headers);
-
-  // Check rate limit on failed cron auth attempts (10 failed per minute)
-  const failedRateCheck = checkRateLimit(`cron-fail:${clientIp}`, 10, 60_000);
-  if (!failedRateCheck.success) {
-    return { authorized: false, error: "Too many failed attempts", rateLimited: true };
-  }
-
 export const KNOWN_INSECURE_CRON_SECRETS = new Set([
   "dev-cron-secret-change-in-production",
   "your-secure-random-cron-secret",
@@ -35,6 +22,19 @@ export function isProductionCronSecretInsecure(secret?: string): boolean {
   if (KNOWN_INSECURE_CRON_SECRETS.has(secret.trim().toLowerCase())) return true;
   return false;
 }
+
+/**
+ * Validates request authentication for CRON endpoints.
+ * Enforces constant-time comparison on CRON_SECRET and rate limits failed attempts by IP.
+ */
+export function verifyCronAuth(request: Request): CronAuthResult {
+  const clientIp = getClientIp(request.headers);
+
+  // Check rate limit on failed cron auth attempts (10 failed per minute)
+  const failedRateCheck = checkRateLimit(`cron-fail:${clientIp}`, 10, 60_000);
+  if (!failedRateCheck.success) {
+    return { authorized: false, error: "Too many failed attempts", rateLimited: true };
+  }
 
   const configuredSecret = process.env.CRON_SECRET;
   if (!configuredSecret) {

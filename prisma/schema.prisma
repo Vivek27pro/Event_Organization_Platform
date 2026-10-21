@@ -234,6 +234,8 @@ model User {
   checkedInTickets     Ticket[]                 @relation("CheckedInTickets")
   notifications        Notification[]
   notificationPreferences NotificationPreference[]
+  aiRecommendations    AIRecommendation[]       @relation("CreatedRecommendations")
+  decidedAiItems       AIRecommendationItem[]   @relation("DecidedRecommendations")
   auditLogs            AuditLog[]
 
   @@map("users")
@@ -332,6 +334,7 @@ model Event {
   tickets       Ticket[]
   invites       EventInvite[]
   notifications Notification[]
+  aiRecommendations AIRecommendation[]
 
   @@index([ownerId])
   @@index([categoryId])
@@ -792,6 +795,67 @@ model NotificationPreference {
   @@unique([userId, category])
   @@index([userId])
   @@map("notification_preferences")
+}
+
+enum AIRecommendationType {
+  PLAN
+}
+
+enum AIRecommendationStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum AIRecommendationItemKind {
+  TASK
+  VENDOR
+  BUDGET
+  FORM
+}
+
+enum AIRecommendationItemStatus {
+  SUGGESTED
+  ACCEPTED
+  REJECTED
+}
+
+model AIRecommendation {
+  id            String                 @id @default(cuid())
+  eventId       String                 @map("event_id")
+  createdById   String                 @map("created_by_id")
+  type          AIRecommendationType   @default(PLAN)
+  promptVersion String                 @map("prompt_version")
+  provider      String
+  model         String
+  inputHash     String                 @map("input_hash")
+  result        Json
+  status        AIRecommendationStatus @default(ACTIVE)
+  createdAt     DateTime               @default(now()) @map("created_at")
+
+  event     Event                  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdBy User                   @relation("CreatedRecommendations", fields: [createdById], references: [id], onDelete: Restrict)
+  items     AIRecommendationItem[]
+
+  @@index([eventId, status, createdAt])
+  @@index([eventId, inputHash])
+  @@map("ai_recommendations")
+}
+
+model AIRecommendationItem {
+  id               String                     @id @default(cuid())
+  recommendationId String                     @map("recommendation_id")
+  kind             AIRecommendationItemKind
+  payload          Json
+  status           AIRecommendationItemStatus @default(SUGGESTED)
+  decidedById      String?                    @map("decided_by_id")
+  decidedAt        DateTime?                  @map("decided_at")
+  createdEntityId  String?                    @map("created_entity_id")
+
+  recommendation AIRecommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
+  decidedBy      User?            @relation("DecidedRecommendations", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([recommendationId, status])
+  @@map("ai_recommendation_items")
 }
 
 
