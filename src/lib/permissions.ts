@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { redirect } from "next/navigation";
+import { redirect, notFound } from "next/navigation";
 import { GlobalRole, EventRole, EventStatus, DocumentCategory } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
@@ -642,6 +642,8 @@ export const ROLE_CAPABILITIES_DISPLAY: GroupedRoleCapability[] = [
 export interface UserPermissionContext {
   id?: string;
   globalRole?: GlobalRole | "USER" | "ADMIN" | string | null;
+  emailVerifiedAt?: Date | string | null;
+  disabledAt?: Date | string | null;
 }
 
 export interface EventResourceContext {
@@ -749,9 +751,13 @@ export function can(
     return false;
   }
 
-  // Global ADMIN role can perform all administrative actions
-  if (user.globalRole === "ADMIN") {
-    return true;
+  // Platform Administration Actions (strict gate: ADMIN role, verified email, enabled account)
+  if (action.startsWith("admin:") || action.startsWith("admin.")) {
+    return (
+      user.globalRole === "ADMIN" &&
+      Boolean(user.emailVerifiedAt) &&
+      !user.disabledAt
+    );
   }
 
   // Profile actions
@@ -861,7 +867,65 @@ export async function requireUser() {
     redirect("/login");
   }
 
-  return session.user;
+  // Verify that account is active and not disabled
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      globalRole: true,
+      emailVerifiedAt: true,
+      disabledAt: true,
+    },
+  });
+
+  if (!dbUser || dbUser.disabledAt) {
+    redirect("/login?error=AccountDisabled");
+  }
+
+  return {
+    ...session.user,
+    globalRole: dbUser.globalRole,
+    emailVerifiedAt: dbUser.emailVerifiedAt,
+    disabledAt: dbUser.disabledAt,
+  };
+}
+
+/**
+ * Server-side guard for the platform administration panel (/admin).
+ * Strictly requires ADMIN globalRole, verified email, and enabled account.
+ * Everyone else (logged-out, unverified, non-admin, disabled admin) gets a generic 404 (notFound()).
+ */
+export async function requireAdmin() {
+  const session = await auth();
+
+  if (!session?.user?.id) {
+    notFound();
+  }
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      globalRole: true,
+      emailVerifiedAt: true,
+      disabledAt: true,
+    },
+  });
+
+  if (
+    !dbUser ||
+    dbUser.globalRole !== "ADMIN" ||
+    !dbUser.emailVerifiedAt ||
+    dbUser.disabledAt
+  ) {
+    notFound();
+  }
+
+  return dbUser;
 }
 
 /**

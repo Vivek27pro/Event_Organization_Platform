@@ -38,6 +38,7 @@ export default async function RsvpPage({ params }: RsvpPageProps) {
           address: true,
           meetingUrl: true,
           status: true,
+          suspendedAt: true,
           accentColor: true,
           themeMode: true,
         },
@@ -45,8 +46,8 @@ export default async function RsvpPage({ params }: RsvpPageProps) {
     },
   });
 
-  // Invalid or expired token: show generic security message
-  if (!guest || !guest.event) {
+  // Invalid or expired token, or suspended event: show generic security message
+  if (!guest || !guest.event || guest.event.suspendedAt) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-background">
         <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-xl text-center space-y-4">

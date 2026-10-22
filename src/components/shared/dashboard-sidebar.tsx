@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   Calendar,
-  LayoutDashboard,
+  Home,
+  Shield,
   User,
   LogOut,
   CalendarCheck2,
@@ -38,19 +39,19 @@ export async function DashboardSidebar({ activeTab }: DashboardSidebarProps) {
       <div className="flex-1 py-4 px-3 space-y-1">
         <Link
           href="/dashboard"
-          className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+          className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors min-h-[44px] md:min-h-0 ${
             activeTab === "dashboard"
               ? "bg-primary/10 text-primary font-semibold"
               : "text-muted-foreground hover:bg-muted hover:text-foreground"
           }`}
         >
-          <LayoutDashboard className="h-4 w-4" />
-          <span>Dashboard</span>
+          <Home className="h-4 w-4" />
+          <span>Home</span>
         </Link>
 
         <Link
           href="/dashboard/events"
-          className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+          className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors min-h-[44px] md:min-h-0 ${
             activeTab === "events"
               ? "bg-primary/10 text-primary font-semibold"
               : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -62,7 +63,7 @@ export async function DashboardSidebar({ activeTab }: DashboardSidebarProps) {
 
         <Link
           href="/dashboard/notifications"
-          className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+          className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors min-h-[44px] md:min-h-0 ${
             activeTab === "notifications"
               ? "bg-primary/10 text-primary font-semibold"
               : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -74,7 +75,7 @@ export async function DashboardSidebar({ activeTab }: DashboardSidebarProps) {
 
         <Link
           href="/dashboard/calendar"
-          className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+          className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors min-h-[44px] md:min-h-0 ${
             activeTab === "calendar"
               ? "bg-primary/10 text-primary font-semibold"
               : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -86,7 +87,7 @@ export async function DashboardSidebar({ activeTab }: DashboardSidebarProps) {
 
         <Link
           href="/dashboard/my-tickets"
-          className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+          className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors min-h-[44px] md:min-h-0 ${
             activeTab === "my-tickets"
               ? "bg-primary/10 text-primary font-semibold"
               : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -98,7 +99,7 @@ export async function DashboardSidebar({ activeTab }: DashboardSidebarProps) {
 
         <Link
           href="/profile"
-          className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+          className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors min-h-[44px] md:min-h-0 ${
             activeTab === "profile"
               ? "bg-primary/10 text-primary font-semibold"
               : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -108,25 +109,17 @@ export async function DashboardSidebar({ activeTab }: DashboardSidebarProps) {
           <span>Profile Settings</span>
         </Link>
 
-        <div className="pt-6 px-3">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-            Upcoming Modules
-          </p>
-          <div className="space-y-1 text-xs text-muted-foreground/70">
-            <div className="flex items-center gap-2 py-1.5">
-              <div className="h-1.5 w-1.5 rounded-full bg-border" />
-              <span>Control Center (Phase 3)</span>
-            </div>
-            <div className="flex items-center gap-2 py-1.5">
-              <div className="h-1.5 w-1.5 rounded-full bg-border" />
-              <span>Budgeting (Phase 4)</span>
-            </div>
-            <div className="flex items-center gap-2 py-1.5">
-              <div className="h-1.5 w-1.5 rounded-full bg-border" />
-              <span>Ticketing & Registration (Phase 6)</span>
-            </div>
+        {user?.globalRole === "ADMIN" && (
+          <div className="pt-4 mt-2 border-t border-border">
+            <Link
+              href="/admin"
+              className="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg text-destructive hover:bg-destructive/10 transition-colors min-h-[44px] md:min-h-0"
+            >
+              <Shield className="h-4 w-4" />
+              <span>Admin Panel</span>
+            </Link>
           </div>
-        </div>
+        )}
       </div>
 
       {/* User footer & Logout */}

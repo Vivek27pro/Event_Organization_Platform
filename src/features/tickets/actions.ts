@@ -354,14 +354,19 @@ export async function createFreeOrderAction(
           id: true,
           name: true,
           status: true,
+          suspendedAt: true,
           maxCapacity: true,
           startsAt: true,
           endsAt: true,
         },
       });
 
-      if (!event || event.status !== "PUBLISHED") {
-        throw new Error("This event is not currently accepting ticket registrations.");
+      if (!event || event.status !== "PUBLISHED" || event.suspendedAt) {
+        throw new Error(
+          event?.suspendedAt
+            ? "This event is currently unavailable. Ticket registrations are paused."
+            : "This event is not currently accepting ticket registrations."
+        );
       }
 
       // Check if event has ended

@@ -27,7 +27,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
 
         // Always perform consistent check to mitigate timing enumeration attacks
-        if (!user || !user.passwordHash) {
+        // Also reject disabled user accounts with the same generic failure
+        if (!user || !user.passwordHash || user.disabledAt) {
           return null;
         }
 

@@ -481,7 +481,7 @@ export async function submitPublicFormAction(params: {
       where: { publicId },
       include: {
         fields: { orderBy: { sortOrder: "asc" } },
-        event: { select: { id: true, name: true, status: true, startsAt: true } },
+        event: { select: { id: true, name: true, status: true, suspendedAt: true, startsAt: true } },
         _count: { select: { responses: true } },
       },
     });
@@ -491,8 +491,8 @@ export async function submitPublicFormAction(params: {
       return { success: false, notFound: true, error: "Form not found" };
     }
 
-    // Event cancelled: no longer accepting responses
-    if (form.event.status === "CANCELLED") {
+    // Event cancelled or suspended: no longer accepting responses
+    if (form.event.status === "CANCELLED" || form.event.suspendedAt) {
       return { success: false, closed: true, error: "This form is no longer accepting responses" };
     }
 

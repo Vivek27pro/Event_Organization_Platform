@@ -17,9 +17,10 @@
 - **Phase 8A — AI Foundation & Generate Plan**: Provider-agnostic AI layer (`AIProvider` interface, `MockAIProvider` with deterministic category keywords, `OpenAICompatibleProvider` with 30s timeout and JSON mode); zero-cost dev setup (`AI_PROVIDER="mock"`); strict context whitelist (`buildAIPlanContext`) with PII regex redaction stripping emails, phone numbers and attendee names; prompt injection boundary delimiters (`<event_data>`); Zod validation and recovery parser dropping invalid items without discarding good ones; relative deadline date math with null fallback for past milestones; budget percentage split into integer paise; duplicate detection against existing tasks, vendors, and forms; human-in-the-loop review workspace (`/dashboard/events/[id]/ai`) with individual & bulk accept/reject and inline task editing; database row locking (`SELECT ... FOR UPDATE`) preventing duplicate entity creation during concurrent acceptance; plan generation history drawer & archive; Attention Rule 28 (prompting plan generation for empty events >7 days out); and production CRON_SECRET hardening (rejecting <32 chars or dev placeholders).
 - **Phase 8B — Check My Event, Timeline & Smart Nudges**: Pure rule-based readiness audit engine (`src/features/readiness/`) with categorized checks (basics, location, planning, audience, tickets, vendors by category, safety & operations keywords, budget, event-day check-in), severity ordering (CRITICAL, IMPORTANT, NICE), weighted integer percentage score calculation, disclaimer guarantee guard, and snapshot history with 50-record pruning; in-memory sliding-window rate limit (30 checks/hour); automated "Fix" flow proposing tasks, vendor placeholders, and form drafts with duplicate detection and pessimistic row locking; optional session-only AI "Explain" with strict context allowlisting, markup stripping, and Zod validation; pure relative milestone timeline countdown with UTC arithmetic, compressed timeline (<30d) handling, and milestone task creation; Control Center Smart Nudges (max 3) with 7-day user dismissal (`NudgeDismissal`); Control Center readiness metric card; Attention Rule 29 for stale readiness checks (>14 days); and role-gated permissions for OWNER and MANAGER (`readiness:use`, `nudges:view`).
 
+- **Phase 9A — Dashboard Home, Admin Panel & Mobile/Accessibility Pass**: Unified Dashboard Home (`/dashboard`) with real-data role-gated sections (Upcoming events with capacity visibility check, assigned tasks with interactive status toggles, attention engine hard-capped at 3 events and 5 items without AI calls, draft events, notifications, and `intendedUse` personalized empty states); Platform Admin Panel (`/admin`, `/admin/users`, `/admin/events`, `/admin/categories`, `/admin/reports`, `/admin/log`) with strict 404 guard for non-admins/unverified/disabled users, rate limiting, and zero event workspace data access; account disabling with immediate session termination; event suspension with shared availability helper, order/ticket notices with hidden QR, and workspace warning banner; category hiding (`isHidden`); anonymous public event reporting (`/e/[publicSlug]`) with IP rate limiting and 50 open report caps; admin promotion CLI (`scripts/create-admin.ts`); universal mobile and WCAG AA accessibility audit (`docs/UX-CHECKLIST.md`); and production-safe sanitized error boundaries.
+
 ## Current Phase
-- **Phase 8B — Check My Event, Timeline & Smart Nudges**: COMPLETED.
-- **Phase 9 — Public Event Discovery & Dashboard Home**: Next (pending user approval).
+- **Phase 9B — Landing Page, Explore Page, Demo Seed, End-to-End Tests & Deployment**: PENDING (Awaiting approval).
 
 ## Roadmap Note
 - **Phase 4A**: Guests & RSVP (Completed)
@@ -35,8 +36,9 @@
 - **Phase 8**: AI Co-Pilot & Automation (Completed)
   - **Phase 8A**: AI Foundation & Generate Plan (Completed)
   - **Phase 8B**: Check My Event, Timeline & Smart Nudges (Completed)
-- **Phase 9**: Public Event Discovery & Dashboard Home (Next)
-- **Phase 9**: Public Event Discovery & Dashboard Home
+- **Phase 9**: Public Event Discovery & Admin Experience (Split)
+  - **Phase 9A**: Dashboard Home, Admin Panel & Mobile/Accessibility Pass (In Progress)
+  - **Phase 9B**: Landing Page, Explore Page, Demo Seed, End-to-End Tests & Deployment (Next)
 - **Phase 6B (Postponed)**: Razorpay Test Payments (postponed until Razorpay account is ready; paid tickets remain blocked at checkout with "Online payment coming soon")
 
 ## Known Issues

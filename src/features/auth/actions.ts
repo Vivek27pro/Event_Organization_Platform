@@ -173,7 +173,7 @@ export async function forgotPasswordAction(input: ForgotPasswordInput): Promise<
     where: { email: parsed.data.email.toLowerCase().trim() },
   });
 
-  if (user) {
+  if (user && !user.disabledAt) {
     const rawToken = await createPasswordResetToken(user.email, user.id);
     await sendPasswordResetEmail(user.email, rawToken);
   }
@@ -213,6 +213,17 @@ export async function resetPasswordAction(input: ResetPasswordInput): Promise<Ac
     return {
       success: false,
       error: consumeResult.error || "Invalid or expired reset token.",
+    };
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { email: consumeResult.email },
+  });
+
+  if (!user || user.disabledAt) {
+    return {
+      success: false,
+      error: "Account is disabled. Please contact platform administrators.",
     };
   }
 

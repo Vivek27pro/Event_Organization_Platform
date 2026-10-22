@@ -13,6 +13,7 @@ import {
   User,
   ExternalLink,
   QrCode,
+  AlertTriangle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ export default async function OrderConfirmationPage({
           publicSlug: true,
           accentColor: true,
           themeMode: true,
+          suspendedAt: true,
         },
       },
       orderItems: {
@@ -145,25 +147,41 @@ export default async function OrderConfirmationPage({
           </div>
         </div>
 
-        {/* Tickets & Passes Card (Phase 6C) */}
-        <Card className="border-border/80 bg-card/60 backdrop-blur-xs shadow-sm">
-          <CardHeader className="pb-3 border-b border-border/60">
-            <CardTitle className="text-base flex items-center gap-2">
-              <QrCode className="h-4 w-4 text-primary" />
-              <span>Your Digital Tickets & Passes</span>
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Access individual passes with entry QR codes below. You can update the holder name until the event starts.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="pt-4">
-            <OrderTicketsList
-              orderToken={token.trim()}
-              tickets={order.tickets}
-              isEventStarted={checkEventStarted(event.startsAt)}
-            />
-          </CardContent>
-        </Card>
+        {/* Event Suspension Notice OR Tickets & Passes Card */}
+        {event.suspendedAt ? (
+          <Card className="border-destructive/30 bg-destructive/5 text-center p-8 shadow-sm">
+            <CardHeader className="pb-3">
+              <div className="w-12 h-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mx-auto mb-2">
+                <AlertTriangle className="h-6 w-6" />
+              </div>
+              <CardTitle className="text-xl font-bold text-foreground">
+                This event is currently unavailable
+              </CardTitle>
+              <CardDescription className="text-sm text-muted-foreground max-w-md mx-auto pt-1">
+                Access to digital tickets, entry QR codes, and virtual meeting links has been temporarily suspended by platform administrators. Please contact support or the event organizer.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        ) : (
+          <Card className="border-border/80 bg-card/60 backdrop-blur-xs shadow-sm">
+            <CardHeader className="pb-3 border-b border-border/60">
+              <CardTitle className="text-base flex items-center gap-2">
+                <QrCode className="h-4 w-4 text-primary" />
+                <span>Your Digital Tickets & Passes</span>
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Access individual passes with entry QR codes below. You can update the holder name until the event starts.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <OrderTicketsList
+                orderToken={token.trim()}
+                tickets={order.tickets}
+                isEventStarted={checkEventStarted(event.startsAt)}
+              />
+            </CardContent>
+          </Card>
+        )}
 
         {/* Event Details Card */}
         <Card className="border-border/80 bg-card/60 backdrop-blur-xs">

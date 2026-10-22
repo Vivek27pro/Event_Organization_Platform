@@ -606,6 +606,7 @@ export async function respondToPersonalRsvpAction(input: RsvpPersonalInput, clie
           meetingUrl: true,
           maxCapacity: true,
           status: true,
+          suspendedAt: true,
         },
       },
     },
@@ -614,6 +615,10 @@ export async function respondToPersonalRsvpAction(input: RsvpPersonalInput, clie
   // Generic security response: never reveal event/token details if not matched
   if (!guest || !guest.event) {
     return { success: false, error: "Invalid or expired invitation link." };
+  }
+
+  if (guest.event.suspendedAt) {
+    return { success: false, error: "This event is currently unavailable. RSVPs are paused." };
   }
 
   // Capacity enforcement when confirming (shared occupancy across guests and tickets)
@@ -692,12 +697,13 @@ export async function registerViaGeneralJoinAction(input: RsvpJoinInput, clientI
       address: true,
       maxCapacity: true,
       status: true,
+      suspendedAt: true,
       rsvpEnabled: true,
     },
   });
 
-  // Only works when rsvpEnabled is true and the event is PUBLISHED
-  if (!event || !event.rsvpEnabled || event.status !== "PUBLISHED") {
+  // Only works when rsvpEnabled is true, event is PUBLISHED, and not suspended
+  if (!event || !event.rsvpEnabled || event.status !== "PUBLISHED" || event.suspendedAt) {
     return { success: false, error: "Registration link is not available." };
   }
 

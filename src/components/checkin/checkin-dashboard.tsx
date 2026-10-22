@@ -251,7 +251,7 @@ export function CheckInDashboard({
             setActiveTab("tickets");
             setScanResult(null);
           }}
-          className={`flex-1 py-2.5 px-4 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 ${
+          className={`flex-1 py-3 px-4 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 min-h-[48px] ${
             activeTab === "tickets"
               ? "bg-card text-foreground shadow-xs"
               : "text-muted-foreground hover:text-foreground"
@@ -268,7 +268,7 @@ export function CheckInDashboard({
               setActiveTab("guests");
               setScanResult(null);
             }}
-            className={`flex-1 py-2.5 px-4 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-3 px-4 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 min-h-[48px] ${
               activeTab === "guests"
                 ? "bg-card text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"

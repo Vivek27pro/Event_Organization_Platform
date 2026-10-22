@@ -8,6 +8,7 @@ export default async function NewEventPage() {
 
   const categories = await prisma.eventCategory.findMany({
     where: {
+      isHidden: false,
       OR: [{ isSystem: true }, { createdById: sessionUser.id }],
     },
     orderBy: [{ isSystem: "desc" }, { name: "asc" }],

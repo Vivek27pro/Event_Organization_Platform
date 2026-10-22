@@ -80,6 +80,7 @@ export default async function DigitalTicketPage({ params }: TicketPageProps) {
               accentColor: true,
               themeMode: true,
               tagline: true,
+              suspendedAt: true,
             },
           },
           ticketType: {
@@ -118,6 +119,25 @@ export default async function DigitalTicketPage({ params }: TicketPageProps) {
   }
 
   const { event, ticketType } = ticket;
+
+  // Suspended event notice
+  if (event.suspendedAt) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-card border border-destructive/30 rounded-2xl p-8 text-center space-y-4 shadow-lg">
+          <div className="w-12 h-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
+            <AlertTriangle className="h-6 w-6" />
+          </div>
+          <h1 className="text-xl font-bold tracking-tight text-foreground">
+            This event is currently unavailable
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            This event has been temporarily suspended by platform administrators. Entry passes and QR codes are currently disabled.
+          </p>
+        </div>
+      </div>
+    );
+  }
   const isEventCancelled = event.status === "CANCELLED";
   const isTicketCancelled = ticket.status === "CANCELLED";
   const isTicketUsed = ticket.status === "USED";

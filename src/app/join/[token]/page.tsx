@@ -32,6 +32,7 @@ export default async function JoinPage({ params }: JoinPageProps) {
       address: true,
       maxCapacity: true,
       status: true,
+      suspendedAt: true,
       rsvpEnabled: true,
       accentColor: true,
       themeMode: true,
@@ -46,8 +47,8 @@ export default async function JoinPage({ params }: JoinPageProps) {
     },
   });
 
-  // Security check: Only accessible if link is enabled and event is PUBLISHED
-  if (!event || !event.rsvpEnabled || event.status !== "PUBLISHED") {
+  // Security check: Only accessible if link is enabled, event is PUBLISHED, and not suspended
+  if (!event || !event.rsvpEnabled || event.status !== "PUBLISHED" || event.suspendedAt) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-background">
         <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-xl text-center space-y-4">

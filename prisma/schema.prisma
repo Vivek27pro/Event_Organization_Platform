@@ -204,6 +204,8 @@ enum NotificationType {
   INVITE_ACCEPTED
   MEMBER_ROLE_CHANGED
   REMOVED_FROM_EVENT
+  EVENT_SUSPENDED
+  EVENT_UNSUSPENDED
 }
 
 model User {
@@ -214,6 +216,8 @@ model User {
   globalRole      GlobalRole   @default(USER) @map("global_role")
   intendedUse     IntendedUse? @map("intended_use")
   emailVerifiedAt DateTime?    @map("email_verified_at")
+  disabledAt      DateTime?    @map("disabled_at")
+  disabledReason  String?      @map("disabled_reason") @db.VarChar(200)
   createdAt       DateTime     @default(now()) @map("created_at")
   updatedAt       DateTime     @updatedAt @map("updated_at")
 
@@ -238,6 +242,7 @@ model User {
   decidedAiItems       AIRecommendationItem[]   @relation("DecidedRecommendations")
   createdReadinessSnapshots ReadinessSnapshot[] @relation("CreatedReadinessSnapshots")
   nudgeDismissals           NudgeDismissal[]
+  reviewedReports           Report[]                 @relation("ReviewedReports")
   auditLogs            AuditLog[]
 
   @@map("users")
@@ -278,6 +283,7 @@ model EventCategory {
   name        String
   slug        String   @unique
   isSystem    Boolean  @default(false) @map("is_system")
+  isHidden    Boolean  @default(false) @map("is_hidden")
   createdById String?  @map("created_by_id")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
@@ -317,6 +323,8 @@ model Event {
   accentColor        String?         @map("accent_color") @db.VarChar(7)
   themeMode          ThemeMode       @default(SYSTEM) @map("theme_mode")
   tagline            String?         @db.VarChar(120)
+  suspendedAt        DateTime?       @map("suspended_at")
+  suspendedReason    String?         @map("suspended_reason") @db.VarChar(200)
   createdAt          DateTime        @default(now()) @map("created_at")
   updatedAt          DateTime        @updatedAt @map("updated_at")
 
@@ -339,6 +347,7 @@ model Event {
   aiRecommendations AIRecommendation[]
   readinessSnapshots ReadinessSnapshot[]
   nudgeDismissals    NudgeDismissal[]
+  reports            Report[]
 
   @@index([ownerId])
   @@index([categoryId])
@@ -895,6 +904,39 @@ model NudgeDismissal {
   @@unique([userId, eventId, nudgeKey])
   @@index([eventId, userId])
   @@map("nudge_dismissals")
+}
+
+enum ReportReasonCategory {
+  SPAM
+  SCAM_OR_FRAUD
+  INAPPROPRIATE
+  MISLEADING
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+  ACTION_TAKEN
+}
+
+model Report {
+  id             String               @id @default(cuid())
+  eventId        String               @map("event_id")
+  reasonCategory ReportReasonCategory @map("reason_category")
+  details        String?              @db.VarChar(500)
+  status         ReportStatus         @default(OPEN)
+  reviewedById   String?              @map("reviewed_by_id")
+  reviewedAt     DateTime?            @map("reviewed_at")
+  createdAt      DateTime             @default(now()) @map("created_at")
+
+  event      Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("ReviewedReports", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([eventId, status])
+  @@index([status, createdAt])
+  @@map("reports")
 }
 
 

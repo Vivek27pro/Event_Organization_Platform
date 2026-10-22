@@ -92,11 +92,13 @@ export async function checkInTicketAction(
       };
     }
 
-    // Event cancellation blocks check-in
-    if (event.status === "CANCELLED") {
+    // Event cancellation or suspension blocks check-in
+    if (event.status === "CANCELLED" || event.suspendedAt) {
       return {
         status: "EVENT_CANCELLED",
-        message: "This event has been cancelled. Check-in is blocked.",
+        message: event.suspendedAt
+          ? "This event is suspended by platform administrators. Check-in is blocked."
+          : "This event has been cancelled. Check-in is blocked.",
       };
     }
 
@@ -374,6 +376,15 @@ export async function checkInGuestAction(
 
     if (!can(sessionUser, "checkin:guests", event)) {
       return { success: false, error: "Unauthorized: Guest check-in access denied." };
+    }
+
+    if (event.status === "CANCELLED" || event.suspendedAt) {
+      return {
+        success: false,
+        error: event.suspendedAt
+          ? "This event is suspended by platform administrators. Check-in is blocked."
+          : "This event has been cancelled. Check-in is blocked.",
+      };
     }
 
     const guest = await prisma.guest.findFirst({

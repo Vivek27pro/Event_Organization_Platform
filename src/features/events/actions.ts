@@ -56,6 +56,7 @@ export async function getCategoriesAction(): Promise<
 
   const categories = await prisma.eventCategory.findMany({
     where: {
+      isHidden: false,
       OR: [{ isSystem: true }, { createdById: sessionUser.id }],
     },
     orderBy: [{ isSystem: "desc" }, { name: "asc" }],
@@ -182,6 +183,13 @@ export async function saveEventDraftAction(input: EventFormInput): Promise<Actio
       return {
         success: false,
         error: "You do not have permission to update this event.",
+      };
+    }
+
+    if (existing.suspendedAt) {
+      return {
+        success: false,
+        error: "This event was suspended by platform administrators. Settings cannot be modified.",
       };
     }
 
@@ -322,6 +330,13 @@ export async function publishEventAction(input: EventFormInput): Promise<ActionR
       return {
         success: false,
         error: "You do not have permission to publish this event.",
+      };
+    }
+
+    if (existing.suspendedAt) {
+      return {
+        success: false,
+        error: "This event was suspended by platform administrators and cannot be published.",
       };
     }
 

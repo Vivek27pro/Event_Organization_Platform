@@ -237,6 +237,30 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationTypeMeta
       ),
     defaultLinkPath: () => `/dashboard`,
   },
+  EVENT_SUSPENDED: {
+    type: "EVENT_SUSPENDED",
+    category: "TEAM",
+    isMandatory: true,
+    formatTitle: (ctx) => truncate(`Event suspended: ${ctx.eventName || "Event"}`, 120),
+    formatBody: (ctx) =>
+      truncate(
+        `Your event '${ctx.eventName || "Event"}' has been suspended by platform administrators. Public access and ticket sales are paused.`,
+        300
+      ),
+    defaultLinkPath: (ctx) => `/dashboard/events/${ctx.eventId}`,
+  },
+  EVENT_UNSUSPENDED: {
+    type: "EVENT_UNSUSPENDED",
+    category: "TEAM",
+    isMandatory: true,
+    formatTitle: (ctx) => truncate(`Event unsuspended: ${ctx.eventName || "Event"}`, 120),
+    formatBody: (ctx) =>
+      truncate(
+        `The suspension on '${ctx.eventName || "Event"}' has been lifted by platform administrators.`,
+        300
+      ),
+    defaultLinkPath: (ctx) => `/dashboard/events/${ctx.eventId}`,
+  },
 };
 
 export interface TeamMemberInfo {
@@ -354,6 +378,17 @@ export function resolveRecipientsForType(
     case "REMOVED_FROM_EVENT": {
       if (ctx.affectedUserId) {
         recipients.add(ctx.affectedUserId);
+      }
+      break;
+    }
+
+    case "EVENT_SUSPENDED":
+    case "EVENT_UNSUSPENDED": {
+      if (ctx.ownerId) {
+        recipients.add(ctx.ownerId);
+      } else {
+        const owner = ctx.members.find((m) => m.role === "OWNER");
+        if (owner) recipients.add(owner.userId);
       }
       break;
     }

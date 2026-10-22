@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import { PublicCheckout, PublicTicketTypeInfo } from "@/components/tickets/public-checkout";
 import { isSaleWindowOpen } from "@/features/tickets/validation";
 import { evaluateAccentContrast } from "@/features/events/customization";
+import { isEventPubliclyAccessible } from "@/features/events/public-availability";
+import { ReportEventDialog } from "@/components/events/report-event-dialog";
 import {
   Calendar,
   MapPin,
@@ -29,14 +31,15 @@ export async function generateMetadata({
       description: true,
       visibility: true,
       status: true,
+      suspendedAt: true,
     },
   });
 
-  if (!event || event.status !== "PUBLISHED" || event.visibility === "INVITE_ONLY") {
+  if (!event || !isEventPubliclyAccessible(event)) {
     return { title: "Event Not Found" };
   }
 
-  const isPrivate = event.visibility === "PRIVATE";
+  const isPrivate = event?.visibility === "PRIVATE";
 
   return {
     title: `${event.name} | Event Platform`,
@@ -59,6 +62,7 @@ export default async function PublicEventPage({ params }: PublicEventPageProps) 
       name: true,
       description: true,
       status: true,
+      suspendedAt: true,
       mode: true,
       visibility: true,
       startsAt: true,
@@ -107,12 +111,8 @@ export default async function PublicEventPage({ params }: PublicEventPageProps) 
     },
   });
 
-  // Security gate: only PUBLISHED events with PUBLIC or PRIVATE visibility allowed
-  if (
-    !event ||
-    event.status !== "PUBLISHED" ||
-    event.visibility === "INVITE_ONLY"
-  ) {
+  // Security gate: only PUBLISHED events with PUBLIC or PRIVATE visibility allowed (and not suspended)
+  if (!event || !isEventPubliclyAccessible(event)) {
     notFound();
   }
 
@@ -387,17 +387,26 @@ export default async function PublicEventPage({ params }: PublicEventPageProps) 
         </div>
 
         {/* Public Contact Footer */}
-        {event.contactEmail && (
-          <div className="text-center pt-8 border-t border-border/60 text-xs text-muted-foreground">
-            <span>Questions about this event? Contact the organizer at </span>
-            <a
-              href={`mailto:${event.contactEmail}`}
-              className="text-primary hover:underline font-semibold"
-            >
-              {event.contactEmail}
-            </a>
+        {/* Public Contact & Safety Footer */}
+        <div className="pt-8 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
+          {event.contactEmail ? (
+            <div>
+              <span>Questions about this event? Contact </span>
+              <a
+                href={`mailto:${event.contactEmail}`}
+                className="text-primary hover:underline font-semibold"
+              >
+                {event.contactEmail}
+              </a>
+            </div>
+          ) : (
+            <div />
+          )}
+
+          <div>
+            <ReportEventDialog publicSlug={publicSlug} eventName={event.name} />
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

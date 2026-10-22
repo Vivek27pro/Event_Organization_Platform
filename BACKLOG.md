@@ -100,4 +100,11 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] Custom organization checklist builder to define custom readiness rules per account
 - [ ] Browser Web Push notifications for Smart Nudges and critical deadline alerts
 - [ ] AI design suggestions for event marketing assets, color palettes, and themes
-
+- [ ] Admin multi-factor authentication (MFA / 2FA via WebAuthn or TOTP)
+- [ ] Admin impersonation / read-only session assume tooling (governance & audit)
+- [ ] GDPR / data export requests (machine-readable ZIP with JSON/CSV exports)
+- [ ] User deletion and account anonymization flow (right to be forgotten)
+- [ ] Automated content moderation tooling (keyword filters, automated phishing/scam scoring)
+- [ ] Event suspension appeal and resolution workflow
+- [ ] Platform-wide broadcast announcements banner for maintenance or policy updates
+- [ ] Email alerts to admins when new open reports exceed threshold

@@ -19,6 +19,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
         select: {
           name: true,
           status: true,
+          suspendedAt: true,
           startsAt: true,
         },
       },
@@ -28,8 +29,8 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
     },
   });
 
-  // Generic "Form not found" message for wrong or unknown links
-  if (!form) {
+  // Generic "Form not found" message for wrong or unknown links or suspended events
+  if (!form || form.event.suspendedAt) {
     return (
       <div className="min-h-screen bg-muted/20 flex flex-col items-center justify-center p-4 sm:p-6">
         <Card className="max-w-md w-full text-center border-border shadow-md">

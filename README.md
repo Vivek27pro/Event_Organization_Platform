@@ -168,6 +168,21 @@ Verify Phase 7B (Notification Catalog, Zero-PII Rules, Recipient Matrix Resolver
 npx tsx scripts/test-phase7b.ts
 ```
 
+Verify Phase 8A (AI Abstraction Layer, Mock & Fallback Providers, PII Regex Redaction, Human-in-the-Loop Review, Concurrency Row Locks, Attention Rule 28, Production Cron Secret Hardening):
+```bash
+npx tsx scripts/test-phase8a.ts
+```
+
+Verify Phase 8B (Readiness Rule Engine, Severity & Weight Math, Disclaimer Guard, 50-Snapshot Cap, Rate Limiting, Automated Fix Pipeline, AI Explain Whitelist, Relative Milestones, Smart Nudges, Attention Rule 29):
+```bash
+npx tsx scripts/test-phase8b.ts
+```
+
+Verify Phase 9A (Dashboard Home Queries, Role-Based Capacity & Section Hiding, Admin 404 Guard, Role Isolation, Account Disabling & Session Termination, Event Suspension & Notices, Category Hiding, Public Reporting & Limits):
+```bash
+npx tsx scripts/test-phase9a.ts
+```
+
 ### 7. Running Notification Reminders & Cron Job Locally
 
 The reminder job triggers time-sensitive reminders (events starting tomorrow, upcoming/overdue tasks, upcoming/overdue vendor payments, form response digests) and purges expired lookup tokens and old notifications (>90d read, >180d total).
@@ -407,6 +422,60 @@ npx prisma studio
 ```
 
 Opens a visual database browser at [http://localhost:5555](http://localhost:5555).
+
+---
+
+## Platform Administration & Security (Phase 9A)
+
+### 1. Promoting the First Administrator
+The platform has no public or in-app "Make Admin" button. Platform administrators are managed strictly through the operational CLI tool [`scripts/create-admin.ts`](scripts/create-admin.ts):
+
+```bash
+# Promote an existing verified user:
+npx tsx scripts/create-admin.ts user@example.com
+
+# Demote an administrator:
+npx tsx scripts/create-admin.ts user@example.com --demote
+```
+
+**Safety & Verification Rules:**
+- The target user **must already exist** and have a **verified email** (`emailVerifiedAt` not null).
+- In production (`NODE_ENV=production`), the script requires the explicit flag `--i-understand` to proceed.
+- Requires typed `yes` confirmation when running in an interactive terminal.
+- Writes an immutable entry to `AuditLog` (`USER_PROMOTED_ADMIN` or `USER_DEMOTED_ADMIN`) without logging credentials or secrets.
+
+### 2. Admin Panel Overview (`/admin`)
+Access is restricted strictly to users with global role `ADMIN`, a verified email, and an enabled account.
+
+- **Overview (`/admin`):** High-level platform health metrics computed via database aggregation queries: total users, new signups (last 7 days), disabled accounts, events broken down by status, suspended events, total tickets issued, completed orders, and open abuse reports. All metrics are aggregated counts only.
+- **Users (`/admin/users`):** Search by name or email with status filters (`all`, `disabled`, `admins`, `unverified`). Provides account metadata, event counts, and actions to disable or enable accounts with a mandatory typed reason (3–200 characters).
+- **Events (`/admin/events`):** Search by event name or slug with status and suspension filters. Shows public status, category, owner display name, date, and aggregate numbers of guests and tickets. Includes suspend and unsuspend actions with mandatory reason.
+- **Categories (`/admin/categories`):** Platform category manager with live event usage counts. Administrators can add new system categories (2–40 chars, uniqueness validated), rename categories, or hide/unhide categories. Hidden categories are immediately omitted from the event creation wizard while existing events keep them intact.
+- **Reports Inbox (`/admin/reports`):** Abuse reports queue with status filters (`OPEN`, `REVIEWED`, `ACTION_TAKEN`, `DISMISSED`). Displays plain-text reason category, sanitised description, and quick action buttons to dismiss, resolve, or jump directly to event suspension.
+- **Audit Log (`/admin/log`):** Read-only log of the latest 200 platform administrator actions with administrator name, action type, target entity, justification reason, and timestamp.
+
+### 3. Strict Access Control & Data Minimization
+- **Generic 404 Guard:** Non-administrators, unauthenticated visitors, unverified admins, and disabled admins accessing `/admin` receive an identical generic 404 Not Found response (via `notFound()`), strictly concealing the existence and URL structure of the administrative area.
+- **Anti-Scraping Headers:** All admin routes specify `robots: { index: false, follow: false }` and `Cache-Control: private, no-store`.
+- **Admin Rate Limiting:** All administrative mutations are rate-limited to 30 actions per minute per admin.
+- **Data Minimization Policy:** Platform administrators see account/event metadata and aggregate counts **only**. The global `ADMIN` role grants **zero access** to private event workspace modules (`guest:*`, `ticket:*`, `budget:*`, `form:*`, `document:*`, `vendor:*`). Admins cannot inspect attendee lists, ticket buyers, vendor contracts, form responses, budgets, or team member emails.
+- **Safety Safeguards:** Administrators cannot disable their own account; admin accounts cannot be disabled directly from the UI (must be demoted via CLI first); and the platform requires that at least one enabled admin exists at all times.
+
+### 4. Account Disabling & Event Suspension Behavior
+- **Disabled Accounts:** A disabled user cannot sign in (receiving a generic "Invalid email or password" error) and cannot request password resets. Any active session is terminated immediately on the next request via direct database checks in `requireUser` and the protected layout. Public pages and prior purchases made by that user remain unaffected.
+- **Suspended Events:** A centralized availability guard (`isEventPubliclyAvailable`) halts all public engagement for suspended events:
+  - Public pages (`/e/[slug]`, `/join/[token]`, `/rsvp/[token]`, `/f/[publicId]`) return a generic 404 Not Found.
+  - Ticket checkouts, RSVP submissions, and door check-ins are rejected.
+  - Existing ticket passes (`/t/[code]`) and order receipts (`/orders/[token]`) display a calm "This event is currently unavailable" notice and hide QR codes.
+  - The organizer's workspace displays a persistent red notification banner, and public settings/publishing are locked while preserving team workspace access.
+  - Event owners receive generic `EVENT_SUSPENDED` / `EVENT_UNSUSPENDED` in-app notifications without the admin's internal justification.
+  - Unsuspending restores all capabilities and links to their exact prior state.
+
+### 5. Public Event Abuse Reporting
+Every public event page (`/e/[publicSlug]`) includes an unobtrusive "Report this event" link in its footer:
+- **No Login Required:** Attendees and visitors can submit a report anonymously without creating an account.
+- **Spam Defense:** Includes an invisible honeypot field, in-memory IP rate limiting (3 reports/hour/IP, 1 report/day/IP/event), and an event-level cap of 50 open reports.
+- **Privacy Preservation:** Plain text descriptions are truncated to 500 characters and stripped of HTML/markdown. No reporter IP, email, or identity is stored in the database.
 
 ---
 

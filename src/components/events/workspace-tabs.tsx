@@ -190,7 +190,7 @@ export function WorkspaceTabs({ eventId, userRole }: WorkspaceTabsProps) {
               key={tab.name}
               href={tab.href}
               className={cn(
-                "inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-colors",
+                "inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-colors min-h-[44px]",
                 tab.isActive
                   ? "bg-primary text-primary-foreground shadow-xs font-semibold"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
