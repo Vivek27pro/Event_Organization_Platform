@@ -1,5 +1,6 @@
 import { NotificationType } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import {
   NOTIFICATION_CATALOG,
   resolveRecipientsForType,
@@ -39,7 +40,7 @@ export async function dispatchNotification(
   try {
     const meta = NOTIFICATION_CATALOG[type];
     if (!meta) {
-      console.warn(`[notifications] Unknown notification type: ${type}`);
+      logger.warn(`[notifications] Unknown notification type: ${type}`);
       return;
     }
 
@@ -186,12 +187,16 @@ export async function dispatchNotification(
         });
       } catch (userErr) {
         // Individual recipient failure must not break others
-        console.warn(`[notifications] Failed creating notification for user ${userId}:`, userErr);
+        logger.warn(`[notifications] Failed creating notification for user ${userId}`, {
+          error: userErr instanceof Error ? userErr.message : String(userErr),
+        });
       }
     }
   } catch (err) {
     // Top-level failure must never throw
-    console.warn("[notifications] dispatchNotification non-fatal error:", err);
+    logger.warn("[notifications] dispatchNotification non-fatal error", {
+      error: err instanceof Error ? err.message : String(err),
+    });
   }
 }
 
@@ -221,6 +226,8 @@ export async function handleMemberRemovedNotifications(
       linkPath: "/dashboard",
     });
   } catch (err) {
-    console.warn("[notifications] handleMemberRemovedNotifications non-fatal error:", err);
+    logger.warn("[notifications] handleMemberRemovedNotifications non-fatal error", {
+      error: err instanceof Error ? err.message : String(err),
+    });
   }
 }

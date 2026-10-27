@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser, can } from "@/lib/permissions";
 import { logAuditEvent } from "@/lib/audit";
+import { logger } from "@/lib/logger";
 
 export interface ToggleExploreInput {
   eventId: string;
@@ -83,7 +84,9 @@ export async function toggleExploreListingAction(input: ToggleExploreInput) {
       listedInExplore: updated.listedInExplore,
     };
   } catch (error) {
-    console.error("[toggleExploreListingAction] Error:", error);
+    logger.error("[toggleExploreListingAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to update Explore listing setting." };
   }
 }

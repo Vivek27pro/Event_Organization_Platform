@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, RefreshCw, LayoutDashboard } from "lucide-react";
+import { logger } from "@/lib/logger";
 
 export default function DashboardError({
   error,
@@ -15,7 +16,7 @@ export default function DashboardError({
   const errorId = error.digest || "ERR-DASHBOARD";
 
   useEffect(() => {
-    console.error(`[Dashboard Error: ${errorId}]`, error);
+    logger.error(`[Dashboard Error: ${errorId}]`, error);
   }, [error, errorId]);
 
   const isDev = process.env.NODE_ENV !== "production";

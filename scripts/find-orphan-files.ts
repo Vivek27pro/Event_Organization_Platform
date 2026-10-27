@@ -1,13 +1,16 @@
 import { prisma } from "../src/lib/db";
 import { storage } from "../src/lib/storage";
 
+import { env } from "../src/lib/env";
+
 async function main() {
   console.log("==================================================");
-  console.log("   Document Storage & Database Consistency Audit  ");
+  console.log(`   Document Storage & Database Consistency Audit  `);
+  console.log(`   Active Provider: ${env.STORAGE_PROVIDER.toUpperCase()} `);
   console.log("==================================================\n");
 
-  const diskKeys = storage.listKeys ? await storage.listKeys() : [];
-  const diskKeySet = new Set(diskKeys);
+  const storageKeys = await storage.listKeys();
+  const storageKeySet = new Set(storageKeys);
 
   const dbDocuments = await prisma.document.findMany({
     select: {
@@ -21,28 +24,28 @@ async function main() {
 
   const dbKeySet = new Set(dbDocuments.map((d) => d.storageKey));
 
-  const orphanDiskFiles = diskKeys.filter((k) => !dbKeySet.has(k));
-  const missingDiskFiles = dbDocuments.filter((d) => !diskKeySet.has(d.storageKey));
+  const orphanStorageFiles = storageKeys.filter((k) => !dbKeySet.has(k));
+  const missingStorageFiles = dbDocuments.filter((d) => !storageKeySet.has(d.storageKey));
 
-  console.log(`Files found on disk:       ${diskKeys.length}`);
+  console.log(`Files found in storage:    ${storageKeys.length}`);
   console.log(`Document rows in database: ${dbDocuments.length}\n`);
 
-  if (orphanDiskFiles.length === 0 && missingDiskFiles.length === 0) {
+  if (orphanStorageFiles.length === 0 && missingStorageFiles.length === 0) {
     console.log("✓ Storage and database are perfectly synchronized. No anomalies found.\n");
     return;
   }
 
-  if (orphanDiskFiles.length > 0) {
-    console.log(`⚠ Found ${orphanDiskFiles.length} orphan file(s) on disk with no database record:`);
-    for (const key of orphanDiskFiles) {
+  if (orphanStorageFiles.length > 0) {
+    console.log(`⚠ Found ${orphanStorageFiles.length} orphan file(s) in storage with no database record:`);
+    for (const key of orphanStorageFiles) {
       console.log(`  - Storage Key: ${key}`);
     }
     console.log("");
   }
 
-  if (missingDiskFiles.length > 0) {
-    console.log(`⚠ Found ${missingDiskFiles.length} database document(s) with missing files on disk:`);
-    for (const doc of missingDiskFiles) {
+  if (missingStorageFiles.length > 0) {
+    console.log(`⚠ Found ${missingStorageFiles.length} database document(s) with missing files in storage:`);
+    for (const doc of missingStorageFiles) {
       console.log(
         `  - Doc ID: ${doc.id} | Title: "${doc.title}" | Storage Key: ${doc.storageKey} | Event: ${doc.eventId}`
       );

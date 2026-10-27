@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 import { ReportReasonCategory } from "@prisma/client";
 
 const reportSchema = z.object({
@@ -72,7 +73,7 @@ export async function submitEventReportAction(
     const reqHeaders = await headers();
     const clientIp = getClientIp(reqHeaders);
 
-    const hourlyIpCheck = checkRateLimit(`report-ip:${clientIp}`, 3, 3_600_000);
+    const hourlyIpCheck = await checkRateLimit(`report-ip:${clientIp}`, 3, 3_600_000);
     if (!hourlyIpCheck.success) {
       return {
         success: false,
@@ -80,7 +81,7 @@ export async function submitEventReportAction(
       };
     }
 
-    const dailyEventIpCheck = checkRateLimit(
+    const dailyEventIpCheck = await checkRateLimit(
       `report-ip-event:${clientIp}:${event.id}`,
       1,
       86_400_000
@@ -124,7 +125,9 @@ export async function submitEventReportAction(
       message: "Thank you for reporting this event. Our trust & safety team will review it.",
     };
   } catch (err) {
-    console.error("[submitEventReportAction] Error:", err);
+    logger.error("[submitEventReportAction] Error", {
+      error: err instanceof Error ? err.message : String(err),
+    });
     return {
       success: false,
       error: "Unable to submit report. Please try again later.",

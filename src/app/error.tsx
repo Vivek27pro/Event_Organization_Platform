@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, RefreshCw, Home } from "lucide-react";
+import { logger } from "@/lib/logger";
 
 export default function GlobalError({
   error,
@@ -15,7 +16,7 @@ export default function GlobalError({
   const errorId = error.digest || "ERR-APP";
 
   useEffect(() => {
-    console.error(`[Application Error: ${errorId}]`, error);
+    logger.error(`[Application Error: ${errorId}]`, error);
   }, [error, errorId]);
 
   const isDev = process.env.NODE_ENV !== "production";

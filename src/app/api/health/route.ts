@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
+/**
+ * Liveness Probe: /api/health
+ * Returns {"status":"ok"} if the application process is running.
+ * Fast, stateless, and leaks no infrastructure details.
+ */
 export async function GET() {
-  try {
-    // Verify database connection
-    await db.$queryRaw`SELECT 1`;
-    return NextResponse.json({ status: "ok" });
-  } catch (error) {
-    console.error("Health check database error:", error);
-    return NextResponse.json(
-      { status: "error", message: "Database connection failed" },
-      { status: 500 }
-    );
-  }
+  return NextResponse.json(
+    { status: "ok" },
+    {
+      status: 200,
+      headers: {
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+      },
+    }
+  );
 }

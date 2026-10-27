@@ -4,6 +4,7 @@ import { checkAIUserRateLimit, checkAIEventRateLimit } from "@/features/ai/rate-
 import { requireUser, can } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import { logAuditEvent } from "@/lib/audit";
+import { logger } from "@/lib/logger";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. Types & Zod Output Schema
@@ -232,7 +233,9 @@ Do NOT include any personal data or markup. Output JSON only.`;
       provider: provider.name,
     };
   } catch (error) {
-    console.error("[explainReadinessAction] Error:", error);
+    logger.error("[explainReadinessAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to generate AI guidance tips." };
   }
 }

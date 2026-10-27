@@ -7,6 +7,7 @@ import { logAuditEvent } from "@/lib/audit";
 import { hashToken, generateRawToken } from "@/lib/tokens";
 import { sendGuestInvitationEmail } from "@/lib/email";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 import {
   guestCreateSchema,
   guestUpdateSchema,
@@ -421,7 +422,7 @@ export async function sendSingleGuestInviteAction(guestId: string, eventId: stri
 export async function sendBulkGuestInvitesAction(eventId: string) {
   const user = await requireUser();
   const rateLimitKey = `bulk-invite:${user.id}:${eventId}`;
-  const rateLimit = checkRateLimit(rateLimitKey, 5, 60_000);
+  const rateLimit = await checkRateLimit(rateLimitKey, 5, 60_000);
 
   if (!rateLimit.success) {
     return { success: false, error: "Too many bulk invite requests. Please try again in 1 minute." };
@@ -440,12 +441,21 @@ export async function sendBulkGuestInvitesAction(eventId: string) {
     return { success: false, error: "Unauthorized: You cannot invite guests for this event." };
   }
 
+  const totalUninvited = await prisma.guest.count({
+    where: {
+      eventId,
+      status: GuestStatus.INVITED,
+      invitedAt: null,
+    },
+  });
+
   const uninvitedGuests = await prisma.guest.findMany({
     where: {
       eventId,
       status: GuestStatus.INVITED,
       invitedAt: null,
     },
+    take: 50,
   });
 
   let sentCount = 0;
@@ -472,6 +482,8 @@ export async function sendBulkGuestInvitesAction(eventId: string) {
     sentCount++;
   }
 
+  const remainingCount = Math.max(0, totalUninvited - uninvitedGuests.length);
+
   // Audit log bulk invite (count only, NO personal data!)
   await logAuditEvent(
     user.id,
@@ -481,7 +493,8 @@ export async function sendBulkGuestInvitesAction(eventId: string) {
     {
       sentCount,
       skippedNoEmailCount,
-      totalUninvitedFound: uninvitedGuests.length,
+      batchSize: uninvitedGuests.length,
+      remainingCount,
     }
   );
 
@@ -492,6 +505,7 @@ export async function sendBulkGuestInvitesAction(eventId: string) {
     success: true,
     sentCount,
     skippedNoEmailCount,
+    remainingCount,
   };
 }
 
@@ -581,7 +595,7 @@ export async function regenerateGeneralRsvpTokenAction(eventId: string) {
  */
 export async function respondToPersonalRsvpAction(input: RsvpPersonalInput, clientIp: string) {
   // Rate limit public attempts (20 / min per IP)
-  const rateLimit = checkRateLimit(`rsvp-personal:${clientIp}`, 20, 60_000);
+  const rateLimit = await checkRateLimit(`rsvp-personal:${clientIp}`, 20, 60_000);
   if (!rateLimit.success) {
     return { success: false, error: "Too many attempts. Please try again shortly." };
   }
@@ -675,7 +689,7 @@ export async function respondToPersonalRsvpAction(input: RsvpPersonalInput, clie
  */
 export async function registerViaGeneralJoinAction(input: RsvpJoinInput, clientIp: string) {
   // Rate limit public join requests (20 / min per IP)
-  const rateLimit = checkRateLimit(`rsvp-join:${clientIp}`, 20, 60_000);
+  const rateLimit = await checkRateLimit(`rsvp-join:${clientIp}`, 20, 60_000);
   if (!rateLimit.success) {
     return { success: false, error: "Too many attempts. Please try again shortly." };
   }
@@ -803,7 +817,9 @@ export async function registerViaGeneralJoinAction(input: RsvpJoinInput, clientI
           });
         }
       } catch (err) {
-        console.warn("[guests/join] Capacity check non-fatal error:", err);
+        logger.warn("[guests/join] Capacity check non-fatal error", {
+          error: err instanceof Error ? err.message : String(err),
+        });
       }
     })();
   }

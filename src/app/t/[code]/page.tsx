@@ -40,7 +40,7 @@ export default async function DigitalTicketPage({ params }: TicketPageProps) {
   // Extract client IP and enforce sliding-window rate limit
   const reqHeaders = await headers();
   const clientIp = getClientIp(reqHeaders);
-  const rateLimit = checkRateLimit(`ticket-view:${clientIp}`, 60, 60_000);
+  const rateLimit = await checkRateLimit(`ticket-view:${clientIp}`, 60, 60_000);
 
   if (!rateLimit.success) {
     return (

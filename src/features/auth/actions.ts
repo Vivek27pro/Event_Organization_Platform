@@ -44,7 +44,7 @@ export async function registerAction(input: RegisterInput): Promise<ActionResult
   const headersList = await headers();
   const ip = getClientIp(headersList);
 
-  const rateCheck = checkRateLimit(`register:${ip}`, 5, 60_000);
+  const rateCheck = await checkRateLimit(`register:${ip}`, 5, 60_000);
   if (!rateCheck.success) {
     return {
       success: false,
@@ -107,7 +107,7 @@ export async function loginAction(input: LoginInput): Promise<ActionResult> {
   const headersList = await headers();
   const ip = getClientIp(headersList);
 
-  const rateCheck = checkRateLimit(`login:${ip}`, 5, 60_000);
+  const rateCheck = await checkRateLimit(`login:${ip}`, 5, 60_000);
   if (!rateCheck.success) {
     return {
       success: false,
@@ -153,7 +153,7 @@ export async function forgotPasswordAction(input: ForgotPasswordInput): Promise<
   const headersList = await headers();
   const ip = getClientIp(headersList);
 
-  const rateCheck = checkRateLimit(`forgot-password:${ip}`, 5, 60_000);
+  const rateCheck = await checkRateLimit(`forgot-password:${ip}`, 5, 60_000);
   if (!rateCheck.success) {
     return {
       success: false,
@@ -192,7 +192,7 @@ export async function resetPasswordAction(input: ResetPasswordInput): Promise<Ac
   const headersList = await headers();
   const ip = getClientIp(headersList);
 
-  const rateCheck = checkRateLimit(`reset-password:${ip}`, 5, 60_000);
+  const rateCheck = await checkRateLimit(`reset-password:${ip}`, 5, 60_000);
   if (!rateCheck.success) {
     return {
       success: false,
@@ -312,7 +312,7 @@ export async function changePasswordAction(input: ChangePasswordInput): Promise<
 
   const headersList = await headers();
   const ip = getClientIp(headersList);
-  const rateCheck = checkRateLimit(`change-password:${session.user.id}:${ip}`, 5, 60_000);
+  const rateCheck = await checkRateLimit(`change-password:${session.user.id}:${ip}`, 5, 60_000);
   if (!rateCheck.success) {
     return {
       success: false,

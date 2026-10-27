@@ -175,10 +175,11 @@ async function runPhase3aTests() {
   const allGoodEvent: EventAttentionInput = {
     id: "evt-good",
     status: "PUBLISHED",
-    startsAt: new Date("2026-10-25T12:00:00Z"),
+    startsAt: new Date("2026-11-25T12:00:00Z"),
     venueName: "Metropolitan Center",
     meetingUrl: null,
     description: "Fully organized conference",
+    bannerUrl: "https://example.com/banner.jpg",
   };
   const cleanTasks: TaskAttentionInput[] = [futureTask, resolvedOverdueTask];
   items = getEventAttentionItems(allGoodEvent, cleanTasks, [{ id: "sched-1" }], now);

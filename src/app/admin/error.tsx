@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, RefreshCw, ArrowLeft } from "lucide-react";
+import { logger } from "@/lib/logger";
 
 export default function AdminError({
   error,
@@ -15,7 +16,7 @@ export default function AdminError({
   const errorId = error.digest || "ERR-ADMIN";
 
   useEffect(() => {
-    console.error(`[Admin Portal Error: ${errorId}]`, error);
+    logger.error(`[Admin Portal Error: ${errorId}]`, error);
   }, [error, errorId]);
 
   const isDev = process.env.NODE_ENV !== "production";

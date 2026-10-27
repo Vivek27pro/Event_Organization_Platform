@@ -123,8 +123,10 @@ export function GuestsView({
         setGuests((prev) =>
           prev.map((g) => (g.email && !g.invitedAt ? { ...g, invitedAt: new Date() } : g))
         );
+        const remainingMsg = res.remainingCount && res.remainingCount > 0 ? ` (${res.remainingCount} remaining)` : "";
+        const skippedMsg = res.skippedNoEmailCount ? ` (${res.skippedNoEmailCount} skipped without email)` : "";
         setActionMessage({
-          text: `Sent ${res.sentCount} invitations! ${res.skippedNoEmailCount ? `(${res.skippedNoEmailCount} skipped without email)` : ""}`,
+          text: `Sent ${res.sentCount} invitations!${remainingMsg}${skippedMsg}`,
           type: "success",
         });
       } else {

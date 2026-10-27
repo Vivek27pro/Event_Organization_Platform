@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser, can } from "@/lib/permissions";
 import { logAuditEvent } from "@/lib/audit";
+import { logger } from "@/lib/logger";
 import {
   vendorCreateSchema,
   vendorUpdateSchema,
@@ -71,7 +72,9 @@ export async function createVendorAction(rawInput: unknown) {
     revalidateEventVendorPaths(data.eventId);
     return { success: true, vendor };
   } catch (error) {
-    console.error("createVendorAction error:", error);
+    logger.error("createVendorAction error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: error instanceof Error ? error.message : "Failed to create vendor" };
   }
 }
@@ -138,7 +141,9 @@ export async function updateVendorAction(rawInput: unknown) {
     revalidateEventVendorPaths(data.eventId);
     return { success: true, vendor: updated };
   } catch (error) {
-    console.error("updateVendorAction error:", error);
+    logger.error("updateVendorAction error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: error instanceof Error ? error.message : "Failed to update vendor" };
   }
 }
@@ -175,7 +180,9 @@ export async function updateVendorStatusAction(vendorId: string, eventId: string
     revalidateEventVendorPaths(eventId);
     return { success: true };
   } catch (error) {
-    console.error("updateVendorStatusAction error:", error);
+    logger.error("updateVendorStatusAction error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: error instanceof Error ? error.message : "Failed to update vendor status" };
   }
 }
@@ -221,7 +228,9 @@ export async function deleteVendorAction(vendorId: string, eventId: string) {
     revalidateEventVendorPaths(eventId);
     return { success: true };
   } catch (error) {
-    console.error("deleteVendorAction error:", error);
+    logger.error("deleteVendorAction error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: error instanceof Error ? error.message : "Failed to delete vendor" };
   }
 }
@@ -267,7 +276,9 @@ export async function createExpenseAction(rawInput: unknown) {
     revalidateEventVendorPaths(data.eventId);
     return { success: true, expense };
   } catch (error) {
-    console.error("createExpenseAction error:", error);
+    logger.error("createExpenseAction error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: error instanceof Error ? error.message : "Failed to create expense" };
   }
 }
@@ -312,7 +323,9 @@ export async function updateExpenseAction(rawInput: unknown) {
     revalidateEventVendorPaths(data.eventId);
     return { success: true, expense: updated };
   } catch (error) {
-    console.error("updateExpenseAction error:", error);
+    logger.error("updateExpenseAction error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: error instanceof Error ? error.message : "Failed to update expense" };
   }
 }
@@ -356,7 +369,9 @@ export async function deleteExpenseAction(expenseId: string, eventId: string) {
     revalidateEventVendorPaths(eventId);
     return { success: true };
   } catch (error) {
-    console.error("deleteExpenseAction error:", error);
+    logger.error("deleteExpenseAction error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: error instanceof Error ? error.message : "Failed to delete expense" };
   }
 }
@@ -407,7 +422,9 @@ export async function upsertBudgetPlanAction(rawInput: unknown) {
     revalidateEventVendorPaths(data.eventId);
     return { success: true };
   } catch (error) {
-    console.error("upsertBudgetPlanAction error:", error);
+    logger.error("upsertBudgetPlanAction error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: error instanceof Error ? error.message : "Failed to save budget plan" };
   }
 }
@@ -464,7 +481,9 @@ export async function updateEventTotalBudgetAction(rawInput: unknown) {
     revalidateEventVendorPaths(data.eventId);
     return { success: true };
   } catch (error) {
-    console.error("updateEventTotalBudgetAction error:", error);
+    logger.error("updateEventTotalBudgetAction error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: error instanceof Error ? error.message : "Failed to update event budget" };
   }
 }

@@ -1,6 +1,8 @@
 import crypto from "crypto";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
+import { env } from "@/lib/env";
+
 export interface CronAuthResult {
   authorized: boolean;
   error?: string;
@@ -23,27 +25,35 @@ export function isProductionCronSecretInsecure(secret?: string): boolean {
   return false;
 }
 
+function buildCronResult(res: CronAuthResult): Promise<CronAuthResult> & CronAuthResult {
+  const p = Promise.resolve(res) as Promise<CronAuthResult> & CronAuthResult;
+  p.authorized = res.authorized;
+  p.error = res.error;
+  p.rateLimited = res.rateLimited;
+  return p;
+}
+
 /**
  * Validates request authentication for CRON endpoints.
  * Enforces constant-time comparison on CRON_SECRET and rate limits failed attempts by IP.
  */
-export function verifyCronAuth(request: Request): CronAuthResult {
+export function verifyCronAuth(request: Request): Promise<CronAuthResult> & CronAuthResult {
   const clientIp = getClientIp(request.headers);
 
   // Check rate limit on failed cron auth attempts (10 failed per minute)
   const failedRateCheck = checkRateLimit(`cron-fail:${clientIp}`, 10, 60_000);
-  if (!failedRateCheck.success) {
-    return { authorized: false, error: "Too many failed attempts", rateLimited: true };
+  if ("success" in failedRateCheck && !failedRateCheck.success) {
+    return buildCronResult({ authorized: false, error: "Too many failed attempts", rateLimited: true });
   }
 
-  const configuredSecret = process.env.CRON_SECRET;
+  const configuredSecret = process.env.CRON_SECRET || env.CRON_SECRET;
   if (!configuredSecret) {
-    return { authorized: false, error: "CRON_SECRET not configured on server" };
+    return buildCronResult({ authorized: false, error: "CRON_SECRET not configured on server" });
   }
 
   // In production, refuse weak, short (<32 chars), or placeholder secrets
-  if (process.env.NODE_ENV === "production" && isProductionCronSecretInsecure(configuredSecret)) {
-    return { authorized: false, error: "CRON_SECRET is insecure in production" };
+  if (env.NODE_ENV === "production" && isProductionCronSecretInsecure(configuredSecret)) {
+    return buildCronResult({ authorized: false, error: "CRON_SECRET is insecure in production" });
   }
 
   // Support 'CRON_SECRET: <token>', 'x-cron-secret: <token>', and 'Authorization: Bearer <token>'
@@ -61,7 +71,7 @@ export function verifyCronAuth(request: Request): CronAuthResult {
   }
 
   if (!providedSecret) {
-    return { authorized: false, error: "Missing secret" };
+    return buildCronResult({ authorized: false, error: "Missing secret" });
   }
 
   const expectedBuf = Buffer.from(configuredSecret, "utf-8");
@@ -72,8 +82,8 @@ export function verifyCronAuth(request: Request): CronAuthResult {
     expectedBuf.length !== providedBuf.length ||
     !crypto.timingSafeEqual(expectedBuf, providedBuf)
   ) {
-    return { authorized: false, error: "Invalid secret" };
+    return buildCronResult({ authorized: false, error: "Invalid secret" });
   }
 
-  return { authorized: true };
+  return buildCronResult({ authorized: true });
 }

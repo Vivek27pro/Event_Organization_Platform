@@ -32,15 +32,29 @@ This document tracks legal, operational, and technical prerequisites that must b
 
 ---
 
-## 3. Infrastructure & Production Readiness (Phase 9C Scope)
-- [ ] **Shared Storage & Rate Limiting:**
-  - Replace in-memory rate limiting with distributed Redis rate limiting for multi-instance deployments.
-  - Migrate local file storage to S3-compatible cloud object storage.
-- [ ] **Security Headers:**
-  - Enforce Content Security Policy (CSP), HSTS, X-Frame-Options, and Referrer-Policy via Next.js middleware.
-- [ ] **Playwright End-to-End Test Suite:**
-  - Verify complete critical user journeys (signup -> create event -> ticketing -> RSVP -> check-in) in headless browser automation.
-- [ ] **Observability & Alerting:**
-  - Integrate error monitoring (e.g., Sentry) and structured health metrics.
-- [ ] **Database Backups:**
-  - Automated point-in-time recovery (PITR) and scheduled off-site database backups.
+## 3. Infrastructure & Production Hardening (Phase 9C & 9D)
+- [ ] **Real SMTP Credentials Configured:**
+  - Provide production SMTP credentials (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`) using a production email service (e.g., AWS SES, Resend, SendGrid). Verify `EMAIL_PROVIDER=smtp`.
+- [ ] **SPF, DKIM, and DMARC DNS Records:**
+  - Verify SPF (`v=spf1 include:... ~all`), DKIM (CNAME or TXT keys), and DMARC (`v=DMARC1; p=reject;`) DNS records for the sending domain to prevent email delivery failure or spam folder placement.
+- [ ] **Strictly Private S3 Bucket Verification:**
+  - Verify that the production S3 / Cloudflare R2 bucket (`S3_BUCKET`) has "Block all public access" enabled and no public read bucket policies. Files must be served strictly via authenticated application streaming.
+- [ ] **Strong, Unique Secrets Generated:**
+  - Run `openssl rand -hex 32` to generate four distinct, cryptographically strong values for:
+    - `AUTH_SECRET` (min 32 chars, never placeholder)
+    - `ORDER_TOKEN_SECRET` (min 32 chars, distinct from AUTH_SECRET)
+    - `CRON_SECRET` (min 32 chars, distinct from all other secrets)
+    - `RATE_LIMIT_SALT` (min 16-32 chars, used for SHA-256 IP key hashing)
+- [ ] **TRUSTED_PROXY Configuration Decision:**
+  - Review network architecture. If the application runs behind a reverse proxy (e.g. Cloudflare, AWS ALB, Nginx) that strips and overwrites `X-Forwarded-For`, set `TRUSTED_PROXY=true`. If running directly exposed to the internet or with an untrusted proxy, set `TRUSTED_PROXY=false` to prevent rate-limit IP spoofing.
+- [ ] **Database Connection Pooling & Migration Protocol:**
+  - For serverless hosts or pooled connection managers (Supabase, PgBouncer), configure `DATABASE_URL` with connection pool parameters and set `DIRECT_URL` for migration scripts.
+  - Deploy schema changes exclusively with `npx prisma migrate deploy` (never run `migrate dev` or `db push` in production).
+- [ ] **Database Backups & Disaster Recovery:**
+  - Configure automated daily snapshots and point-in-time recovery (PITR) for PostgreSQL. Test a test-restore drill to confirm data integrity.
+- [ ] **Shared PostgreSQL Rate Limiter:**
+  - Confirm `RATE_LIMIT_STORE=postgres` is set in production. Verify the `rate_limit_buckets` table exists and atomic upserts are functioning under concurrency.
+- [ ] **Hourly Background Cron Scheduled:**
+  - Set up an external scheduler (crontab, AWS EventBridge, or GitHub Actions) triggering `/api/cron/run-reminders` hourly with `Authorization: Bearer $CRON_SECRET`.
+- [ ] **Production Smoke Test Verification:**
+  - Run `npx tsx scripts/smoke-production.ts <PRODUCTION_URL>` to verify security headers, generic 404 behavior, and authentication gates.

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, RefreshCw, Calendar } from "lucide-react";
+import { logger } from "@/lib/logger";
 
 export default function WorkspaceError({
   error,
@@ -15,7 +16,7 @@ export default function WorkspaceError({
   const errorId = error.digest || "ERR-WORKSPACE";
 
   useEffect(() => {
-    console.error(`[Event Workspace Error: ${errorId}]`, error);
+    logger.error(`[Event Workspace Error: ${errorId}]`, error);
   }, [error, errorId]);
 
   const isDev = process.env.NODE_ENV !== "production";

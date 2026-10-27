@@ -533,6 +533,137 @@ Every public event page (`/e/[publicSlug]`) includes an unobtrusive "Report this
 
 ---
 
+---
+
+## Phase 9C: Production Hardening & Operations
+
+### 1. Environment Variables Reference
+
+All environment variables are validated at startup via Zod (`src/lib/env.ts`). In production, missing or insecure values **fail loudly** and refuse to boot.
+
+| Variable | Required in Prod | Dev Default | Description |
+|---|---|---|---|
+| `DATABASE_URL` | **Yes** | `postgresql://...` | PostgreSQL connection string (pooled or direct). |
+| `DIRECT_URL` | No | _none_ | Direct PostgreSQL connection for migrations in pooled environments (e.g. Supabase, PgBouncer). |
+| `AUTH_SECRET` | **Yes** | _dev placeholder_ | Auth.js secret (min 32 chars, `openssl rand -hex 32`). |
+| `ORDER_TOKEN_SECRET` | **Yes** | _dev placeholder_ | Token salt for order token derivation (min 32 chars, distinct from `AUTH_SECRET`). |
+| `CRON_SECRET` | **Yes** | _dev placeholder_ | Bearer token / header secret for cron routes (min 32 chars, distinct). |
+| `NEXT_PUBLIC_SITE_URL` | **Yes** | `http://localhost:3000` | Canonical public site URL (must use `https://` in prod). |
+| `NEXTAUTH_URL` | **Yes** | `http://localhost:3000` | Auth.js callback URL (must use `https://` in prod). |
+| `EMAIL_PROVIDER` | **Yes** | `console` | `smtp` (required in prod) or `console` (dev only). |
+| `EMAIL_FROM` | If SMTP | `noreply@example.com` | Verified sending address. |
+| `SMTP_HOST` | If SMTP | `localhost` | SMTP host (e.g., Mailpit, SES, Sendgrid). |
+| `SMTP_PORT` | If SMTP | `1025` | SMTP port (e.g., 587, 465, or 1025). |
+| `SMTP_SECURE` | No | `false` | `true` for TLS port 465, `false` otherwise. |
+| `SMTP_USER` | If SMTP auth | _none_ | SMTP username. |
+| `SMTP_PASSWORD` | If SMTP auth | _none_ | SMTP password / API token. |
+| `STORAGE_PROVIDER` | **Yes** | `local` | `s3` (AWS S3, Cloudflare R2, MinIO) or `local`. |
+| `STORAGE_DIR` | If local | `./storage-data` | Local directory for uploaded files outside web root. |
+| `S3_BUCKET` | If s3 | _none_ | Private S3 bucket name. |
+| `S3_REGION` | If s3 | `us-east-1` | S3 region. |
+| `S3_ENDPOINT` | No | _none_ | Custom endpoint URL for MinIO / R2. |
+| `S3_ACCESS_KEY_ID` | If s3 | _none_ | AWS Access Key ID. |
+| `S3_SECRET_ACCESS_KEY` | If s3 | _none_ | AWS Secret Access Key. |
+| `S3_FORCE_PATH_STYLE`| No | `false` | Set `true` for MinIO path-style bucket access. |
+| `MAX_UPLOAD_MB` | No | `10` | Max file upload limit in MB (max 10, match reverse proxy). |
+| `RATE_LIMIT_STORE` | **Yes** | `memory` | `postgres` (required in prod) or `memory` (dev/tests). |
+| `RATE_LIMIT_SALT` | **Yes** | _dev placeholder_ | Salt for SHA-256 IP key hashing (`openssl rand -hex 16`). |
+| `TRUSTED_PROXY` | **Yes** | `false` | `true` ONLY if behind a trusted proxy stripping untrusted `X-Forwarded-For`. |
+
+---
+
+### 2. Running Local Dev Services (Mailpit & MinIO)
+
+You can spin up local SMTP and S3 test services without third-party cloud accounts using Docker:
+
+```bash
+docker compose --profile dev-services up -d
+```
+
+- **Mailpit Web UI**: [http://localhost:8025](http://localhost:8025) (catches all test emails)
+  - Configure `.env`: `EMAIL_PROVIDER="smtp"`, `SMTP_HOST="localhost"`, `SMTP_PORT="1025"`
+- **MinIO Console**: [http://localhost:9001](http://localhost:9001) (`minioadmin` / `minioadmin`)
+  - S3 Endpoint: `http://localhost:9000` (auto-creates `eop-documents` bucket)
+  - Configure `.env`: `STORAGE_PROVIDER="s3"`, `S3_ENDPOINT="http://localhost:9000"`, `S3_BUCKET="eop-documents"`, `S3_ACCESS_KEY_ID="minioadmin"`, `S3_SECRET_ACCESS_KEY="minioadmin"`, `S3_FORCE_PATH_STYLE="true"`
+
+---
+
+### 3. Running in Production Mode Locally
+
+1. Generate distinct 32+ character secrets:
+   ```bash
+   openssl rand -hex 32  # Run 4 times for AUTH_SECRET, ORDER_TOKEN_SECRET, CRON_SECRET, RATE_LIMIT_SALT
+   ```
+2. Build the production application bundle:
+   ```bash
+   npm run build
+   ```
+3. Deploy database schema migrations:
+   ```bash
+   npx prisma migrate deploy
+   ```
+   > [!CAUTION]
+   > `prisma migrate dev` and `prisma db push` are strictly forbidden in production. Always use `prisma migrate deploy`.
+
+4. Start the production server:
+   ```bash
+   npm run start
+   ```
+
+5. Run the production smoke test suite:
+   ```bash
+   npx tsx scripts/smoke-production.ts http://localhost:3000
+   ```
+
+---
+
+### 4. Storage Migration & Orphan Audit Tools
+
+- **Migrate local disk files to S3** (idempotent, read-only on source, reports counts):
+  ```bash
+  npx tsx scripts/migrate-storage.ts
+  ```
+- **Audit orphaned storage files** (works with both local disk and S3, read-only):
+  ```bash
+  npx tsx scripts/find-orphan-files.ts
+  ```
+
+---
+
+### 5. Scheduled Tasks & Background Cron
+
+All background routes authenticate via `CRON_SECRET` using constant-time comparison. Supports either `x-cron-secret: <secret>` or standard `Authorization: Bearer <secret>`.
+
+| Route | Recommended Frequency | Description |
+|---|---|---|
+| `/api/cron/run-reminders` | **Hourly** (`0 * * * *`) | Processes event-tomorrow and task reminders, prunes expired lookup tokens and rate limit buckets (>1 hour old). |
+
+#### Host Scheduler (Crontab Example)
+```bash
+0 * * * * curl -s -f -H "Authorization: Bearer $CRON_SECRET" https://app.yourdomain.com/api/cron/run-reminders > /dev/null
+```
+
+#### GitHub Actions Workflow Example (`.github/workflows/cron.yml`)
+```yaml
+name: Hourly Background Jobs
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+jobs:
+  cron:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Reminders and Cleanup
+        run: |
+          curl -s -f \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            https://app.yourdomain.com/api/cron/run-reminders
+```
+
+---
+
 ## Tech Stack
 
 | Layer      | Technology                           |
@@ -541,7 +672,10 @@ Every public event page (`/e/[publicSlug]`) includes an unobtrusive "Report this
 | UI         | Tailwind CSS v4 + shadcn/ui          |
 | Database   | PostgreSQL 16                        |
 | ORM        | Prisma                               |
+| Storage    | LocalDiskStorage / AWS S3 v3         |
+| Rate Limit | PostgreSQL Atomic Upsert / Memory    |
 | Validation | Zod                                  |
+| Logging    | Safe Structured JSON Logger          |
 | Code Style | ESLint + Prettier                    |
 
 ---
@@ -551,7 +685,8 @@ Every public event page (`/e/[publicSlug]`) includes an unobtrusive "Report this
 | Command         | Description                  |
 |-----------------|------------------------------|
 | `npm run dev`   | Start dev server (port 3000) |
-| `npm run build` | Production build             |
+| `npm run build` | Production build (runs `prisma generate && next build`) |
+| `npm run start` | Start production server      |
 | `npm run lint`  | Run ESLint                   |
 
 ---

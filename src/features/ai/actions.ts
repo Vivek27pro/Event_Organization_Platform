@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { Prisma, TaskPriority, BudgetCategory, VendorServiceType, AIRecommendationItemKind } from "@prisma/client";
 import { requireUser, can } from "@/lib/permissions";
 import { logAuditEvent } from "@/lib/audit";
+import { logger } from "@/lib/logger";
 import { generatePublicId } from "@/features/forms/schemas";
 import { FORM_TEMPLATES } from "@/features/forms/templates";
 import { buildAIPlanContext } from "./context";
@@ -219,7 +220,9 @@ export async function generateAIPlanAction(input: {
       isLocalProvider: provider.isLocal,
     };
   } catch (error) {
-    console.error("[generateAIPlanAction] Unexpected error:", error);
+    logger.error("[generateAIPlanAction] Unexpected error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return {
       success: false,
       error: "An unexpected error occurred while generating the event plan.",
@@ -360,7 +363,9 @@ export async function getAIRecommendationAction(recommendationId: string) {
       },
     };
   } catch (error) {
-    console.error("[getAIRecommendationAction] Error:", error);
+    logger.error("[getAIRecommendationAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to load recommendation." };
   }
 }
@@ -638,7 +643,9 @@ export async function acceptRecommendationItemAction(
         };
       }
     }
-    console.error("[acceptRecommendationItemAction] Error:", error);
+    logger.error("[acceptRecommendationItemAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to accept item." };
   }
 }
@@ -691,7 +698,9 @@ export async function rejectRecommendationItemAction(itemId: string) {
     revalidatePath(`/dashboard/events/${item.recommendation.eventId}/readiness`);
     return { success: true, item: updated };
   } catch (error) {
-    console.error("[rejectRecommendationItemAction] Error:", error);
+    logger.error("[rejectRecommendationItemAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to reject item." };
   }
 }
@@ -759,7 +768,9 @@ export async function bulkAcceptRecommendationItemsAction(input: {
     revalidatePath(`/dashboard/events/${rec.eventId}/readiness`);
     return { success: true, acceptedCount };
   } catch (error) {
-    console.error("[bulkAcceptRecommendationItemsAction] Error:", error);
+    logger.error("[bulkAcceptRecommendationItemsAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to bulk accept items." };
   }
 }
@@ -810,7 +821,9 @@ export async function bulkRejectRecommendationItemsAction(input: {
     revalidatePath(`/dashboard/events/${rec.eventId}/ai`);
     return { success: true, count: updated.count };
   } catch (error) {
-    console.error("[bulkRejectRecommendationItemsAction] Error:", error);
+    logger.error("[bulkRejectRecommendationItemsAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to bulk reject items." };
   }
 }
@@ -873,7 +886,9 @@ export async function getRecommendationHistoryAction(eventId: string) {
 
     return { success: true, history };
   } catch (error) {
-    console.error("[getRecommendationHistoryAction] Error:", error);
+    logger.error("[getRecommendationHistoryAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to load history." };
   }
 }
@@ -901,7 +916,9 @@ export async function archiveRecommendationAction(recommendationId: string) {
     revalidatePath(`/dashboard/events/${rec.eventId}/ai`);
     return { success: true };
   } catch (error) {
-    console.error("[archiveRecommendationAction] Error:", error);
+    logger.error("[archiveRecommendationAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to archive recommendation." };
   }
 }

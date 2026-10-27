@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser, can } from "@/lib/permissions";
+import { logger } from "@/lib/logger";
 
 export async function dismissNudgeAction(input: {
   eventId: string;
@@ -44,7 +45,9 @@ export async function dismissNudgeAction(input: {
     revalidatePath(`/dashboard/events/${input.eventId}`);
     return { success: true };
   } catch (error) {
-    console.error("[dismissNudgeAction] Error:", error);
+    logger.error("[dismissNudgeAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to dismiss nudge." };
   }
 }

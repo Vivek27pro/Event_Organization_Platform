@@ -116,3 +116,13 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] Dedicated category landing pages (`/explore/category/[slug]`) with SEO metadata
 - [ ] Community-submitted event templates and template review marketplace
 - [ ] "Save my existing event as a reusable template" action for organizers
+- [ ] Background worker queue with automatic retries and dead-letter queues (e.g. BullMQ, pg-boss) for high-volume email dispatch
+- [ ] Pre-signed direct S3 upload URLs with client-side multipart uploads (bypassing web server memory for large files)
+- [ ] Automated virus scanning pipeline (ClamAV / AWS GuardDuty) for uploaded documents
+- [ ] Redis / Upstash rate limiter provider alongside PostgreSQL store
+- [ ] CloudFront / Cloudflare CDN edge caching for public landing and explore assets
+- [ ] Application performance and error monitoring service integration (e.g. Sentry, Highlight)
+- [ ] External uptime and synthetic health check monitoring (e.g. BetterStack, Pingdom)
+- [ ] Structured log shipping pipeline to cloud observability (Datadog, Grafana Loki, AWS CloudWatch)
+- [ ] Web Application Firewall (WAF) rate rules and IP reputation blocking
+- [ ] Automated image resizing and AVIF/WebP image optimization pipeline for organizer banners

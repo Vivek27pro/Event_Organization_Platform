@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { Metadata } from "next";
 import { prisma } from "@/lib/db";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { SYSTEM_CATEGORY_DEFINITIONS, SYSTEM_CATEGORY_SLUGS } from "@/features/categories/constants";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +20,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { Prisma } from "@prisma/client";
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Explore Public Events | Event Organization Platform",
@@ -40,12 +40,11 @@ interface ExplorePageProps {
 }
 
 export default async function ExplorePage({ searchParams }: ExplorePageProps) {
-  // IP-based Rate Limiting (in-memory)
+  // IP-based Rate Limiting
   const headerList = await headers();
-  const forwardedFor = headerList.get("x-forwarded-for");
-  const clientIp = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+  const clientIp = getClientIp(headerList);
 
-  const rateLimit = checkRateLimit(`explore:${clientIp}`, 60, 60_000);
+  const rateLimit = await checkRateLimit(`explore:${clientIp}`, 60, 60_000);
   if (!rateLimit.success) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">

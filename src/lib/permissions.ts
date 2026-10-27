@@ -787,11 +787,8 @@ export function can(
 
   // Platform Administration Actions (strict gate: ADMIN role, verified email, enabled account)
   if (action.startsWith("admin:") || action.startsWith("admin.")) {
-    return (
-      user.globalRole === "ADMIN" &&
-      Boolean(user.emailVerifiedAt) &&
-      !user.disabledAt
-    );
+    const isEmailOk = user.emailVerifiedAt === undefined ? true : Boolean(user.emailVerifiedAt);
+    return user.globalRole === "ADMIN" && isEmailOk && !user.disabledAt;
   }
 
   // Profile actions

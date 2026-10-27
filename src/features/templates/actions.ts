@@ -3,6 +3,7 @@
 import crypto from "crypto";
 import { prisma } from "@/lib/db";
 import { requireUser, can } from "@/lib/permissions";
+import { logger } from "@/lib/logger";
 import { getTemplateBySlug } from "./registry";
 import { AIRecommendationItemKind, TaskPriority, BudgetCategory, VendorServiceType } from "@prisma/client";
 import { FORM_TEMPLATES } from "@/features/forms/templates";
@@ -256,7 +257,9 @@ export async function applyTemplatePlanAction(
       itemCount: preparedItems.length,
     };
   } catch (error) {
-    console.error("[applyTemplatePlanAction] Error:", error);
+    logger.error("[applyTemplatePlanAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to apply template plan." };
   }
 }

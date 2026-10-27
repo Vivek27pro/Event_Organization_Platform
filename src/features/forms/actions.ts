@@ -468,7 +468,7 @@ export async function submitPublicFormAction(params: {
     // 1. IP Rate Limiting (10 submissions per minute per IP)
     const headersList = await headers();
     const clientIp = getClientIp(headersList);
-    const rateCheck = checkRateLimit(`form-submit:${clientIp}`, 10, 60_000);
+    const rateCheck = await checkRateLimit(`form-submit:${clientIp}`, 10, 60_000);
     if (!rateCheck.success) {
       return {
         success: false,

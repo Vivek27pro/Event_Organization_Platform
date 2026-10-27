@@ -6,6 +6,7 @@ import { can, getUserEventRole } from "@/lib/permissions";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { storage } from "@/lib/storage";
 import {
+  MAX_UPLOAD_MB,
   MAX_FILE_SIZE_BYTES,
   MAX_EVENT_FILES,
   MAX_EVENT_STORAGE_BYTES,
@@ -47,7 +48,7 @@ export async function POST(
 
     // 3. Rate limiting (10 uploads per minute per IP)
     const clientIp = getClientIp(req.headers);
-    const rl = checkRateLimit(`doc_upload:${clientIp}`, 10, 60_000);
+    const rl = await checkRateLimit(`doc_upload:${clientIp}`, 10, 60_000);
     if (!rl.success) {
       return NextResponse.json(
         { error: "Too many upload requests. Please wait a minute before retrying." },
@@ -59,7 +60,7 @@ export async function POST(
     const contentLength = req.headers.get("content-length");
     if (contentLength && parseInt(contentLength, 10) > MAX_FILE_SIZE_BYTES + 1024 * 100) {
       return NextResponse.json(
-        { error: "File exceeds maximum allowed size of 10 MB" },
+        { error: `File exceeds maximum allowed size of ${MAX_UPLOAD_MB} MB` },
         { status: 413 }
       );
     }
@@ -126,7 +127,7 @@ export async function POST(
     // 9. Read file bytes and verify size limit
     if (file.size > MAX_FILE_SIZE_BYTES) {
       return NextResponse.json(
-        { error: "File exceeds maximum allowed size of 10 MB" },
+        { error: `File exceeds maximum allowed size of ${MAX_UPLOAD_MB} MB` },
         { status: 413 }
       );
     }
@@ -136,7 +137,7 @@ export async function POST(
 
     if (buffer.length > MAX_FILE_SIZE_BYTES) {
       return NextResponse.json(
-        { error: "File exceeds maximum allowed size of 10 MB" },
+        { error: `File exceeds maximum allowed size of ${MAX_UPLOAD_MB} MB` },
         { status: 413 }
       );
     }

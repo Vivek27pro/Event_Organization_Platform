@@ -8,6 +8,7 @@ import { requireUser, requireEventMember, can } from "@/lib/permissions";
 import { logAuditEvent } from "@/lib/audit";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sendOrderConfirmationEmail, sendTicketLookupEmail } from "@/lib/email";
+import { logger } from "@/lib/logger";
 import { dispatchNotification } from "@/features/notifications/service";
 import {
   CreateTicketTypeSchema,
@@ -307,7 +308,7 @@ export async function createFreeOrderAction(
     }
   }
 
-  const rateLimit = checkRateLimit(`checkout:${clientIp}`, 10, 60_000);
+  const rateLimit = await checkRateLimit(`checkout:${clientIp}`, 10, 60_000);
   if (!rateLimit.success) {
     return {
       success: false,
@@ -580,7 +581,9 @@ export async function createFreeOrderAction(
           }
         }
       } catch (err) {
-        console.warn("[tickets/order] Capacity check non-fatal error:", err);
+        logger.warn("[tickets/order] Capacity check non-fatal error", {
+          error: err instanceof Error ? err.message : String(err),
+        });
       }
     })();
 
@@ -619,7 +622,7 @@ export async function updateTicketHolderNameAction(input: UpdateTicketHolderName
     clientIp = "127.0.0.1";
   }
 
-  const rateLimit = checkRateLimit(`edit-holder:${clientIp}`, 15, 60_000);
+  const rateLimit = await checkRateLimit(`edit-holder:${clientIp}`, 15, 60_000);
 
   if (!rateLimit.success) {
     return {
@@ -745,8 +748,8 @@ export async function requestTicketLookupAction(
   const normalizedEmail = parsed.data.email.trim().toLowerCase();
 
   // Strict rate limiting: 5 requests per 10 minutes per IP and per email
-  const ipLimit = checkRateLimit(`lookup-ip:${clientIp}`, 5, 600_000);
-  const emailLimit = checkRateLimit(`lookup-email:${normalizedEmail}`, 5, 600_000);
+  const ipLimit = await checkRateLimit(`lookup-ip:${clientIp}`, 5, 600_000);
+  const emailLimit = await checkRateLimit(`lookup-email:${normalizedEmail}`, 5, 600_000);
 
   if (!ipLimit.success || !emailLimit.success) {
     return {

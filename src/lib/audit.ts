@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { Prisma } from "@prisma/client";
+import { logger } from "@/lib/logger";
 
 export interface LogAuditOptions {
   userId?: string | null;
@@ -43,7 +44,9 @@ export async function logAuditEvent(
       },
     });
   } catch (err) {
-    console.error("Failed to write audit log:", err);
+    logger.error("Failed to write audit log", {
+      error: err instanceof Error ? err.message : String(err),
+    });
     // Non-blocking in background, but logged to stderr
     return null;
   }

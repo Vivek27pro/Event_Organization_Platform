@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SmartNudge } from "@/features/nudges/types";
 import { dismissNudgeAction } from "@/features/nudges/actions";
+import { logger } from "@/lib/logger";
 
 interface SmartNudgesCardProps {
   eventId: string;
@@ -31,7 +32,9 @@ export function SmartNudgesCard({ eventId, initialNudges }: SmartNudgesCardProps
       try {
         await dismissNudgeAction({ eventId, nudgeKey });
       } catch (err) {
-        console.error("Failed to dismiss nudge:", err);
+        logger.error("Failed to dismiss nudge", {
+          error: err instanceof Error ? err.message : String(err),
+        });
       } finally {
         setPendingKey(null);
       }

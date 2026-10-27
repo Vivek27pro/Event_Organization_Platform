@@ -16,7 +16,7 @@ export async function GET(
 
     // Rate limiting: 60 downloads per minute per IP
     const clientIp = getClientIp(req.headers);
-    const rl = checkRateLimit(`doc_dl:${clientIp}`, 60, 60_000);
+    const rl = await checkRateLimit(`doc_dl:${clientIp}`, 60, 60_000);
     if (!rl.success) {
       return new NextResponse("Rate limit exceeded. Please wait a moment.", {
         status: 429,

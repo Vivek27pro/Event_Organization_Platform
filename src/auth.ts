@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
 import { loginSchema } from "@/features/auth/schemas";
 
+import { env } from "@/lib/env";
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   providers: [
@@ -50,5 +52,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     strategy: "jwt",
     maxAge: 30 * 24 * 60 * 60, // 30 days
   },
-  secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
+  useSecureCookies: env.NODE_ENV === "production",
+  secret: env.AUTH_SECRET || process.env.AUTH_SECRET,
 });

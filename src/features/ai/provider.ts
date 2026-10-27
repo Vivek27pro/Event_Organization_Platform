@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { logger } from "@/lib/logger";
 
 export interface GenerateStructuredParams {
   system: string;
@@ -575,7 +576,7 @@ export function getAIProvider(): AIProvider {
     if (isProduction) {
       throw new Error("AI is not configured");
     }
-    console.warn(
+    logger.warn(
       "[AI] Environment configuration is invalid. Falling back to MockAIProvider in development.",
       parseResult.error.flatten()
     );
@@ -590,7 +591,7 @@ export function getAIProvider(): AIProvider {
       if (isProduction) {
         throw new Error("AI is not configured");
       }
-      console.warn(
+      logger.warn(
         "[AI] Missing AI_BASE_URL or AI_MODEL for openai_compatible provider. Falling back to MockAIProvider in development."
       );
       cachedProvider = new MockAIProvider();

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import crypto from "crypto";
 import { prisma } from "@/lib/db";
 import { requireUser, can } from "@/lib/permissions";
+import { logger } from "@/lib/logger";
 import { buildEventReadinessFacts } from "./facts";
 import { evaluateReadiness, READINESS_CATALOG, getCategoryVendorChecks } from "./catalog";
 import { checkReadinessRateLimit } from "./rate-limit";
@@ -99,7 +100,9 @@ export async function calculateEventReadinessAction(eventId: string) {
       },
     };
   } catch (error) {
-    console.error("[calculateEventReadinessAction] Error:", error);
+    logger.error("[calculateEventReadinessAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to calculate event readiness." };
   }
 }
@@ -158,7 +161,9 @@ export async function getLatestReadinessSnapshotAction(eventId: string) {
       scoreDiff,
     };
   } catch (error) {
-    console.error("[getLatestReadinessSnapshotAction] Error:", error);
+    logger.error("[getLatestReadinessSnapshotAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to load latest snapshot." };
   }
 }
@@ -199,7 +204,9 @@ export async function getReadinessHistoryAction(eventId: string) {
       })),
     };
   } catch (error) {
-    console.error("[getReadinessHistoryAction] Error:", error);
+    logger.error("[getReadinessHistoryAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to load history." };
   }
 }
@@ -375,7 +382,9 @@ export async function generateFixItemsAction(input: {
       items: returnedItems,
     };
   } catch (error) {
-    console.error("[generateFixItemsAction] Error:", error);
+    logger.error("[generateFixItemsAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to generate fix suggestions." };
   }
 }
@@ -515,7 +524,9 @@ export async function generateTimelineMilestoneTasksAction(input: {
       }),
     };
   } catch (error) {
-    console.error("[generateTimelineMilestoneTasksAction] Error:", error);
+    logger.error("[generateTimelineMilestoneTasksAction] Error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { success: false, error: "Failed to generate timeline tasks." };
   }
 }

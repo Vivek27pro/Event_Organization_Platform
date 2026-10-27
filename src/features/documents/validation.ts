@@ -1,7 +1,9 @@
 import crypto from "crypto";
 import path from "path";
+import { env } from "@/lib/env";
 
-export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_UPLOAD_MB = env.MAX_UPLOAD_MB || 10;
+export const MAX_FILE_SIZE_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 export const MAX_EVENT_FILES = 50;
 export const MAX_EVENT_STORAGE_BYTES = 200 * 1024 * 1024; // 200 MB
 
@@ -94,7 +96,7 @@ export function validateFileContent(
   if (buffer.length > MAX_FILE_SIZE_BYTES) {
     return {
       valid: false,
-      error: `File exceeds maximum allowed size of 10 MB (${(buffer.length / (1024 * 1024)).toFixed(1)} MB)`,
+      error: `File exceeds maximum allowed size of ${MAX_UPLOAD_MB} MB (${(buffer.length / (1024 * 1024)).toFixed(1)} MB)`,
     };
   }
 
