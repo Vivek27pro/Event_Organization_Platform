@@ -78,7 +78,7 @@ export async function findTestEmail(
           return {
             text: detail.Text || "",
             html: detail.HTML || "",
-            subject: match.Subject,
+            subject: match.Subject || "",
           };
         }
       }
