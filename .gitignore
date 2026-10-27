@@ -46,3 +46,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# playwright & test artifacts
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+.test-emails.json
+.test-fixtures.json

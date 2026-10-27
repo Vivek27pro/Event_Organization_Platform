@@ -5,19 +5,20 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Enforce safe logging: prohibit console.* in src (except logger and dev email provider)
+  // Enforce safe logging: prohibit console.* in src (except logger, dev email provider, and test guard)
   {
     files: ["src/**/*.{ts,tsx,js,jsx}"],
-    ignores: ["src/lib/logger.ts", "src/lib/email.ts"],
+    ignores: ["src/lib/logger.ts", "src/lib/email.ts", "src/lib/test-guard.ts", "src/lib/test-email-outbox.ts"],
     rules: {
       "no-console": "error",
     },
   },
-  // Allow flexible types in test/verification scripts
+  // Allow flexible types and disable React hook rules in test scripts and Playwright test fixtures
   {
-    files: ["scripts/**/*.{ts,tsx,js,jsx}"],
+    files: ["scripts/**/*.{ts,tsx,js,jsx}", "tests/**/*.{ts,tsx,js,jsx}"],
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
+      "react-hooks/rules-of-hooks": "off",
     },
   },
   // Override default ignores of eslint-config-next.

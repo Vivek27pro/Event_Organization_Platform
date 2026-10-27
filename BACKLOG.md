@@ -126,3 +126,13 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] Structured log shipping pipeline to cloud observability (Datadog, Grafana Loki, AWS CloudWatch)
 - [ ] Web Application Firewall (WAF) rate rules and IP reputation blocking
 - [ ] Automated image resizing and AVIF/WebP image optimization pipeline for organizer banners
+
+## Post-Launch Testing & DevOps Backlog (Phase 9D)
+- [ ] **GitHub Actions SHA Pinning**: Pin third-party GitHub Actions (`actions/checkout`, `actions/setup-node`, `actions/upload-artifact`) to 40-character commit SHAs instead of semver tags.
+- [ ] **Multi-Browser Playwright Testing**: Expand Playwright matrix beyond Chromium to include Firefox and WebKit (Safari).
+- [ ] **Visual Regression Testing**: Add Playwright snapshot comparison for UI pixel diffing on core views.
+- [ ] **Load & Concurrency Testing**: Run k6 stress tests against high-concurrency ticket reservation flows.
+- [ ] **Blue-Green Deployments**: Implement zero-downtime blue-green container deployment automation on VPS.
+- [ ] **Infrastructure as Code (IaC)**: Provide Terraform / OpenTofu templates for automated cloud infrastructure provisioning.
+- [ ] **Independent Security Review**: Commission an independent professional third-party human penetration test before live financial transactions.
+

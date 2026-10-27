@@ -60,6 +60,20 @@ services:
       exit 0;
       "
 
+  db-test:
+    image: postgres:16-alpine
+    container_name: eop-postgres-test
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-eop_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eop_password}
+      POSTGRES_DB: eventplatform_test
+    volumes:
+      - eop_pgdata_test:/var/lib/postgresql/data
+
 volumes:
   eop_pgdata:
   eop_miniodata:
+  eop_pgdata_test:

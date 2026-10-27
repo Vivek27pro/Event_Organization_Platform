@@ -88,12 +88,16 @@ export function validateEnv(rawEnv: Record<string, string | undefined>): EnvVali
   const emailProvider = (rawEnv.EMAIL_PROVIDER || "console").toLowerCase();
   if (isProd) {
     if (emailProvider === "console") {
-      errors.push("EMAIL_PROVIDER");
+      if (rawEnv.E2E_TEST !== "true") {
+        errors.push("EMAIL_PROVIDER");
+      }
+    } else if (emailProvider === "test_outbox" && rawEnv.E2E_TEST === "true") {
+      // Allowed for E2E tests in production mode
     } else if (emailProvider === "smtp") {
       if (!rawEnv.SMTP_HOST) errors.push("SMTP_HOST");
       if (!rawEnv.SMTP_PORT) errors.push("SMTP_PORT");
-      if (!rawEnv.SMTP_USER) errors.push("SMTP_USER");
-      if (!rawEnv.SMTP_PASSWORD) errors.push("SMTP_PASSWORD");
+      if (!rawEnv.SMTP_USER && rawEnv.E2E_TEST !== "true") errors.push("SMTP_USER");
+      if (!rawEnv.SMTP_PASSWORD && rawEnv.E2E_TEST !== "true") errors.push("SMTP_PASSWORD");
       if (!rawEnv.EMAIL_FROM) errors.push("EMAIL_FROM");
     } else {
       errors.push("EMAIL_PROVIDER");

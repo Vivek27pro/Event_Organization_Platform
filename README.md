@@ -680,14 +680,68 @@ jobs:
 
 ---
 
+## Automated Testing & Safe Test Database
+
+All tests execute against an isolated test database (`eventplatform_test`) protected by a strict runtime guard (`assertTestDatabase()`). Tests are strictly forbidden from running against development or production databases.
+
+### Running Test Suites
+
+```bash
+# 1. Run all unit and phase test suites against isolated test database
+npm run test:unit
+
+# 2. Run Playwright end-to-end tests (production build + test database)
+npm run test:e2e
+
+# 3. Run full verification suite (lint, typecheck, unit, build, e2e)
+npm run test:all
+
+# 4. Run dependency security audit
+npm run audit
+
+# 5. Run API route and server action security classification audit
+npx tsx scripts/audit-routes.ts
+```
+
+---
+
+## Continuous Integration (CI)
+
+GitHub Actions workflow is located at [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+- **Triggers:** Push to `main` and Pull Requests targeting `main`.
+- **Permissions:** Top-level `permissions: contents: read` only (zero secrets required).
+- **Concurrency:** Automatically cancels in-progress runs on new pushes to the same branch.
+- **Jobs:**
+  1. `Lint & Typecheck`: Runs ESLint, TypeScript compiler checks, and route classification scanner.
+  2. `Unit & Phase Tests`: Executes with an ephemeral PostgreSQL 16 service container against `eventplatform_test`.
+  3. `Playwright E2E Tests`: Builds production bundle and runs browser specs with failure-only artifact uploading.
+- **Dependabot:** [`.github/dependabot.yml`](.github/dependabot.yml) configured for weekly npm and GitHub Actions updates.
+
+---
+
+## Deploying
+
+For full step-by-step production deployment instructions, hosting comparisons (Serverless PaaS vs Single VPS Docker), backup and restore drills, email deliverability records (SPF, DKIM, DMARC), and disaster recovery protocols, consult:
+
+📖 **[Production Deployment Guide (`docs/DEPLOYMENT.md`)](docs/DEPLOYMENT.md)**  
+📋 **[Production Launch Checklist (`docs/LAUNCH-CHECKLIST.md`)](docs/LAUNCH-CHECKLIST.md)**  
+🛡️ **[Security & Quality Review (`docs/SECURITY-REVIEW.md`)](docs/SECURITY-REVIEW.md)**
+
+---
+
 ## Scripts
 
-| Command         | Description                  |
-|-----------------|------------------------------|
-| `npm run dev`   | Start dev server (port 3000) |
-| `npm run build` | Production build (runs `prisma generate && next build`) |
-| `npm run start` | Start production server      |
-| `npm run lint`  | Run ESLint                   |
+| Command | Description |
+|---|---|
+| `npm run dev` | Start development server (port 3000) |
+| `npm run build` | Generate Prisma client and build Next.js production standalone bundle |
+| `npm run start` | Start Next.js production server |
+| `npm run lint` | Run ESLint across codebase |
+| `npm run typecheck` | Run TypeScript type checks (`tsc --noEmit`) |
+| `npm run test:unit` | Run all unit and phase test suites against test database |
+| `npm run test:e2e` | Run Playwright Chromium end-to-end test suite |
+| `npm run test:all` | Run complete pipeline: lint, typecheck, unit, build, e2e |
+| `npm run audit` | Run npm security vulnerability audit |
 
 ---
 

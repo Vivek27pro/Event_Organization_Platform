@@ -88,6 +88,13 @@ export class ConsoleEmailProvider implements EmailProvider {
     console.log(`Content:\n${params.text}`);
     console.log(`=========================================================\n`);
 
+    try {
+      const { recordTestEmail } = await import("@/lib/test-email-outbox");
+      recordTestEmail(params);
+    } catch {
+      // ignore
+    }
+
     return { success: true, messageId: `console-${Date.now()}` };
   }
 }
@@ -137,10 +144,29 @@ export class SmtpEmailProvider implements EmailProvider {
   }
 }
 
+/**
+ * TestOutboxEmailProvider (E2E Test Runner)
+ * Silently records sent emails to the test outbox without printing secrets to stdout.
+ */
+export class TestOutboxEmailProvider implements EmailProvider {
+  async send(params: SendMailParams): Promise<SendMailResult> {
+    try {
+      const { recordTestEmail } = await import("@/lib/test-email-outbox");
+      recordTestEmail(params);
+    } catch {
+      // ignore
+    }
+    return { success: true, messageId: `test-outbox-${Date.now()}` };
+  }
+}
+
 // Factory instantiation
 export function createEmailProvider(): EmailProvider {
   if (env.EMAIL_PROVIDER === "smtp") {
     return new SmtpEmailProvider();
+  }
+  if (process.env.EMAIL_PROVIDER === "test_outbox" || process.env.E2E_TEST === "true") {
+    return new TestOutboxEmailProvider();
   }
   return new ConsoleEmailProvider();
 }
