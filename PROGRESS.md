@@ -20,7 +20,7 @@
 - **Phase 9A — Dashboard Home, Admin Panel & Mobile/Accessibility Pass**: Unified Dashboard Home (`/dashboard`) with real-data role-gated sections (Upcoming events with capacity visibility check, assigned tasks with interactive status toggles, attention engine hard-capped at 3 events and 5 items without AI calls, draft events, notifications, and `intendedUse` personalized empty states); Platform Admin Panel (`/admin`, `/admin/users`, `/admin/events`, `/admin/categories`, `/admin/reports`, `/admin/log`) with strict 404 guard for non-admins/unverified/disabled users, rate limiting, and zero event workspace data access; account disabling with immediate session termination; event suspension with shared availability helper, order/ticket notices with hidden QR, and workspace warning banner; category hiding (`isHidden`); anonymous public event reporting (`/e/[publicSlug]`) with IP rate limiting and 50 open report caps; admin promotion CLI (`scripts/create-admin.ts`); universal mobile and WCAG AA accessibility audit (`docs/UX-CHECKLIST.md`); and production-safe sanitized error boundaries.
 
 ## Current Phase
-- **Phase 9B — Landing Page, Explore Page, Demo Seed, End-to-End Tests & Deployment**: PENDING (Awaiting approval).
+- **Phase 9B — Landing Page, Templates, Explore Page & Demo Data**: IN PROGRESS.
 
 ## Roadmap Note
 - **Phase 4A**: Guests & RSVP (Completed)
@@ -36,11 +36,13 @@
 - **Phase 8**: AI Co-Pilot & Automation (Completed)
   - **Phase 8A**: AI Foundation & Generate Plan (Completed)
   - **Phase 8B**: Check My Event, Timeline & Smart Nudges (Completed)
-- **Phase 9**: Public Event Discovery & Admin Experience (Split)
-  - **Phase 9A**: Dashboard Home, Admin Panel & Mobile/Accessibility Pass (In Progress)
-  - **Phase 9B**: Landing Page, Explore Page, Demo Seed, End-to-End Tests & Deployment (Next)
+- **Phase 9**: Public Experience, Templates, Discovery & Production Readiness (Split)
+  - **Phase 9A**: Dashboard Home, Admin Panel & Mobile/Accessibility Pass (Completed)
+  - **Phase 9B**: Landing Page, Templates, Explore Page & Demo Data (In Progress)
+  - **Phase 9C**: Production Readiness (Shared storage and rate limits, security headers, Playwright end-to-end tests, deployment guide) (Next)
 - **Phase 6B (Postponed)**: Razorpay Test Payments (postponed until Razorpay account is ready; paid tickets remain blocked at checkout with "Online payment coming soon")
 
 ## Known Issues
 _(none)_
+
 
