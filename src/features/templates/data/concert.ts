@@ -1,0 +1,61 @@
+import { EventTemplate } from "../schema";
+import { EventMode, TaskPriority, VendorServiceType, BudgetCategory } from "@prisma/client";
+
+export const concertTemplate: EventTemplate = {
+  slug: "concert",
+  name: "Live Music Concert",
+  categorySlug: "concert",
+  defaultMode: EventMode.IN_PERSON,
+  shortDescription: "A high-octane live music production workflow covering artist management, sound engineering, ticketing, and crowd safety.",
+  suggestedAbout: "An electrifying night of live musical performances featuring opening acts, headlining artists, world-class sound, and visuals.",
+  suggestedExpectedAttendees: {
+    min: 300,
+    max: 1500,
+  },
+  tasks: [
+    { title: "Book performing artists and sign performance contracts", priority: TaskPriority.HIGH, daysBeforeEvent: 90, description: "Confirm artist availability, fees, tech rider, and hospitality rider." },
+    { title: "Secure concert venue and municipal sound licenses", priority: TaskPriority.HIGH, daysBeforeEvent: 75, description: "Obtain sound decibel permits, police NOC, fire safety clearance, and venue contract." },
+    { title: "Engage concert sound and light production vendor", priority: TaskPriority.HIGH, daysBeforeEvent: 60, description: "Book line-array sound system, digital sound consoles, stage monitors, and beam lights." },
+    { title: "Launch ticket sales with tiered admission passes", priority: TaskPriority.HIGH, daysBeforeEvent: 45, description: "Configure General Admission, Early Bird, VIP Lounge, and Fan-Pit passes." },
+    { title: "Deploy digital and outdoor concert marketing campaign", priority: TaskPriority.HIGH, daysBeforeEvent: 40, description: "Social media ads, music influencer promo, radio plugs, and venue posters." },
+    { title: "Contract professional bouncers and crowd management team", priority: TaskPriority.HIGH, daysBeforeEvent: 30, description: "Barricades, metal detectors, bag checks, and backstage security detail." },
+    { title: "Arrange artist green room hospitality and local logistics", priority: TaskPriority.MEDIUM, daysBeforeEvent: 20, description: "Airport transfers, luxury hotel stay, backstage catering, and dressing rooms." },
+    { title: "Confirm on-site medical paramedics and ambulance team", priority: TaskPriority.HIGH, daysBeforeEvent: 14, description: "Paramedic booth, first aid kits, hydration stations, and emergency vehicle." },
+    { title: "Coordinate box office, wristband distribution, and door check-in", priority: TaskPriority.HIGH, daysBeforeEvent: 10, description: "Set up high-speed QR ticket scanners and wristband exchange counters." },
+    { title: "Stage load-in, truss erection, and sound system tuning", priority: TaskPriority.HIGH, daysBeforeEvent: 2, description: "Rigging inspection, acoustic analysis, and light show programming." },
+    { title: "Full artist soundcheck and monitor mix rehearsal", priority: TaskPriority.HIGH, daysBeforeEvent: 1, description: "In-ear monitor checks, vocal levels, and instrument balancing." },
+    { title: "Concert Day: Doors open, security frisking, and opening act", priority: TaskPriority.HIGH, daysBeforeEvent: 0, description: "Smooth entry flow, merchandise sales, and warm-up DJ set." },
+    { title: "Headline artist performance and live stage effects", priority: TaskPriority.HIGH, daysBeforeEvent: 0, description: "Stage timing, pyrotechnics or confetti cues, and crowd monitoring." },
+    { title: "Orderly crowd egress and stage load-out", priority: TaskPriority.HIGH, daysBeforeEvent: 0, description: "Guide attendees safely to exits, transport pickup, and pack down gear." },
+  ],
+  vendorTypes: [
+    VendorServiceType.VENUE,
+    VendorServiceType.EQUIPMENT,
+    VendorServiceType.DJ_MUSIC,
+    VendorServiceType.SECURITY,
+    VendorServiceType.PHOTOGRAPHY,
+    VendorServiceType.PRINTING,
+  ],
+  budgetSplit: [
+    { category: BudgetCategory.ENTERTAINMENT, percentage: 40 },
+    { category: BudgetCategory.VENUE, percentage: 25 },
+    { category: BudgetCategory.MARKETING, percentage: 15 },
+    { category: BudgetCategory.STAFF, percentage: 10 },
+    { category: BudgetCategory.OTHER, percentage: 10 },
+  ],
+  scheduleSkeleton: [
+    { title: "Gates Open & Security Entry Check-in", startOffsetMinutes: 0, durationMinutes: 60, description: "Ticket scanning, security screening, and merch booth access." },
+    { title: "Opening Act / Supporting Band", startOffsetMinutes: 60, durationMinutes: 60, description: "Warm-up live music performance." },
+    { title: "Stage Reset & DJ Intermission", startOffsetMinutes: 120, durationMinutes: 30, description: "Stage crew switches backline equipment for headliner." },
+    { title: "Headline Concert Performance", startOffsetMinutes: 150, durationMinutes: 105, description: "Main artist performance with visual effects." },
+    { title: "Encore & Safe Egress", startOffsetMinutes: 255, durationMinutes: 45, description: "Encore song, house lights up, and safe attendee exit." },
+  ],
+  formTemplateIds: ["basic_registration"],
+  whatYouGetSummary: [
+    "14 live-production tasks covering permits, artist riders, and decibel limits",
+    "Tailored concert budget breakdown focusing heavily on artists, venue, and acoustic engineering",
+    "6 professional supplier categories including line-array sound, staging, and crowd security",
+    "Ready attendee registration form for fan list and box office check-in",
+    "Realistic 5-hour concert schedule skeleton from sound check gates to headliner encore",
+  ],
+};

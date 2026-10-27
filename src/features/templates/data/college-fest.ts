@@ -1,0 +1,62 @@
+import { EventTemplate } from "../schema";
+import { EventMode, TaskPriority, VendorServiceType, BudgetCategory } from "@prisma/client";
+
+export const collegeFestTemplate: EventTemplate = {
+  slug: "college-fest",
+  name: "College Cultural & Tech Fest",
+  categorySlug: "college-school",
+  defaultMode: EventMode.IN_PERSON,
+  shortDescription: "A vibrant multi-day university festival covering competitions, cultural stages, pro-nights, and student coordination.",
+  suggestedAbout: "An annual inter-college extravaganza featuring dance, battle of the bands, hackathons, gaming tournaments, and a celebrity concert night.",
+  suggestedExpectedAttendees: {
+    min: 500,
+    max: 2000,
+  },
+  tasks: [
+    { title: "Form student core committee and faculty oversight board", priority: TaskPriority.HIGH, daysBeforeEvent: 90, description: "Elect heads for cultural, technical, logistics, security, and PR teams." },
+    { title: "Finalize festival dates and obtain campus administration approvals", priority: TaskPriority.HIGH, daysBeforeEvent: 75, description: "Secure campus auditoriums, open-air theater (OAT), and electricity sanction." },
+    { title: "Approach corporate and local sponsors for festival funding", priority: TaskPriority.HIGH, daysBeforeEvent: 60, description: "Pitch title sponsorships, beverage partners, and co-sponsor tiers." },
+    { title: "Shortlist and book celebrity headliner / band for Pro-Nite", priority: TaskPriority.HIGH, daysBeforeEvent: 50, description: "Negotiate performance riders, artist accommodation, and travel." },
+    { title: "Publish inter-college competition rulebooks and online registration", priority: TaskPriority.HIGH, daysBeforeEvent: 40, description: "Open forms for dance, drama, quiz, coding sprint, and fashion show." },
+    { title: "Hire sound, concert lighting, and stage trussing vendor", priority: TaskPriority.HIGH, daysBeforeEvent: 35, description: "Ensure high-wattage line array speakers and stage lighting rigs." },
+    { title: "Contract on-campus security personnel and crowd management", priority: TaskPriority.HIGH, daysBeforeEvent: 25, description: "Coordinate with local police station, campus security, and medical van." },
+    { title: "Design and print festival posters, passes, and campus hoardings", priority: TaskPriority.MEDIUM, daysBeforeEvent: 20, description: "Put up promotional banners across colleges and social media handles." },
+    { title: "Confirm college food court stalls and beverage vendors", priority: TaskPriority.MEDIUM, daysBeforeEvent: 15, description: "Allocate student snack stalls, food trucks, and ensure clean water." },
+    { title: "Recruit and train student volunteers for crowd flow and entry gates", priority: TaskPriority.HIGH, daysBeforeEvent: 10, description: "Distribute volunteer wristbands and door scanner passes." },
+    { title: "Conduct stage dry runs, soundcheck, and backup generator test", priority: TaskPriority.HIGH, daysBeforeEvent: 2, description: "Inspect stage stability, barricades, emergency exits, and power generators." },
+    { title: "Fest Day: Daytime inter-college competitions and tech workshops", priority: TaskPriority.HIGH, daysBeforeEvent: 0, description: "Coordinate judge scoring, student rounds, and announce finalists." },
+    { title: "Fest Evening: Celebrity concert and award ceremony", priority: TaskPriority.HIGH, daysBeforeEvent: 0, description: "Manage gate control, artist backstage security, and trophy presentations." },
+    { title: "Post-fest campus cleanup and vendor accounts reconciliation", priority: TaskPriority.MEDIUM, daysBeforeEvent: 0, description: "Ensure eco-friendly waste disposal and settle supplier invoices." },
+  ],
+  vendorTypes: [
+    VendorServiceType.EQUIPMENT,
+    VendorServiceType.DJ_MUSIC,
+    VendorServiceType.SECURITY,
+    VendorServiceType.PRINTING,
+    VendorServiceType.PHOTOGRAPHY,
+    VendorServiceType.VENUE,
+  ],
+  budgetSplit: [
+    { category: BudgetCategory.ENTERTAINMENT, percentage: 35 },
+    { category: BudgetCategory.VENUE, percentage: 20 },
+    { category: BudgetCategory.MARKETING, percentage: 15 },
+    { category: BudgetCategory.DECORATION, percentage: 15 },
+    { category: BudgetCategory.OTHER, percentage: 15 },
+  ],
+  scheduleSkeleton: [
+    { title: "Gates Open & College ID Check-in", startOffsetMinutes: 0, durationMinutes: 60, description: "Student verification, QR pass scanning, and wristband issuance." },
+    { title: "Inaugural Ceremony & Lighting of the Lamp", startOffsetMinutes: 60, durationMinutes: 45, description: "Welcome address by college dean and student committee leaders." },
+    { title: "Inter-College Competitions & Tech Exhibits", startOffsetMinutes: 105, durationMinutes: 180, description: "Battle of the bands, street play, coding contest, and gaming zone." },
+    { title: "Campus Food Fest & DJ Afternoon Groove", startOffsetMinutes: 285, durationMinutes: 60, description: "Stalls open, music, and contestant mingling." },
+    { title: "Competition Award Ceremony", startOffsetMinutes: 345, durationMinutes: 45, description: "Distribution of certificates, cash prizes, and trophies." },
+    { title: "Star Celebrity Concert / Pro-Nite", startOffsetMinutes: 390, durationMinutes: 120, description: "Headline artist performance and laser light show." },
+  ],
+  formTemplateIds: ["basic_registration"],
+  whatYouGetSummary: [
+    "14 campus-tested tasks covering administration permissions, sponsorships, and artist riders",
+    "Balanced budget split giving priority to pro-nite artists, stage production, and student outreach",
+    "6 core vendor categories for heavy sound, stage trussing, security, and print passes",
+    "Registration form template ready to capture attendee student credentials",
+    "High-energy festival day schedule skeleton spanning daytime contests to evening concerts",
+  ],
+};

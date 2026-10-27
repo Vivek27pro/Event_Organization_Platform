@@ -1,0 +1,63 @@
+import { EventTemplate } from "../schema";
+import { EventMode, TaskPriority, VendorServiceType, BudgetCategory } from "@prisma/client";
+
+export const corporateEventTemplate: EventTemplate = {
+  slug: "corporate-event",
+  name: "Corporate Summit & Offsite",
+  categorySlug: "corporate",
+  defaultMode: EventMode.IN_PERSON,
+  shortDescription: "An executive framework for annual company meetings, leadership retreats, and corporate offsites.",
+  suggestedAbout: "Join company leadership and team members for our annual corporate summit. Align on quarterly milestones, attend workshops, and network.",
+  suggestedExpectedAttendees: {
+    min: 50,
+    max: 200,
+  },
+  tasks: [
+    { title: "Define corporate event objectives and agenda themes", priority: TaskPriority.HIGH, daysBeforeEvent: 90, description: "Align executive sponsors and decide core presentation tracks." },
+    { title: "Source and contract conference venue", priority: TaskPriority.HIGH, daysBeforeEvent: 75, description: "Reserve main auditorium, breakout suites, and check AV capabilities." },
+    { title: "Select audiovisual and stage equipment vendor", priority: TaskPriority.HIGH, daysBeforeEvent: 60, description: "Projectors, confidence monitors, wireless lavalier mics, and recording." },
+    { title: "Plan corporate catering and dietary options", priority: TaskPriority.HIGH, daysBeforeEvent: 45, description: "Morning coffee bar, boxed lunches, and afternoon networking reception." },
+    { title: "Design badge lanyards and conference materials", priority: TaskPriority.MEDIUM, daysBeforeEvent: 35, description: "Prepare brand print assets, agendas, and presentation folders." },
+    { title: "Publish registration portal and invite employees", priority: TaskPriority.HIGH, daysBeforeEvent: 30, description: "Collect RSVPs, breakout session selections, and travel requests." },
+    { title: "Collect and review executive speaker decks", priority: TaskPriority.HIGH, daysBeforeEvent: 14, description: "Enforce standard 16:9 slide templates and check video embeds." },
+    { title: "Conduct AV and streaming dry run", priority: TaskPriority.HIGH, daysBeforeEvent: 7, description: "Test stage monitors, slide clickers, and backup slide deck laptops." },
+    { title: "Print attendee badges and session signage", priority: TaskPriority.MEDIUM, daysBeforeEvent: 5, description: "Prepare registration desk lanyards sorted alphabetically." },
+    { title: "Finalize attendee headcount with venue & catering", priority: TaskPriority.HIGH, daysBeforeEvent: 3, description: "Submit final attendance numbers for catering and hall seating." },
+    { title: "On-site setup and technical rehearsal", priority: TaskPriority.HIGH, daysBeforeEvent: 1, description: "Verify stage podium, registration desk QR check-in, and WiFi." },
+    { title: "Manage event day execution and live sessions", priority: TaskPriority.HIGH, daysBeforeEvent: 0, description: "Keep track of session timing, speaker intros, and guest questions." },
+    { title: "Send post-summit attendee feedback survey", priority: TaskPriority.MEDIUM, daysBeforeEvent: 0, description: "Publish evaluation form to collect suggestions and presentation ratings." },
+  ],
+  vendorTypes: [
+    VendorServiceType.VENUE,
+    VendorServiceType.CATERING,
+    VendorServiceType.EQUIPMENT,
+    VendorServiceType.PRINTING,
+    VendorServiceType.PHOTOGRAPHY,
+    VendorServiceType.SECURITY,
+  ],
+  budgetSplit: [
+    { category: BudgetCategory.VENUE, percentage: 35 },
+    { category: BudgetCategory.FOOD, percentage: 25 },
+    { category: BudgetCategory.ENTERTAINMENT, percentage: 10 },
+    { category: BudgetCategory.MARKETING, percentage: 15 },
+    { category: BudgetCategory.STAFF, percentage: 10 },
+    { category: BudgetCategory.OTHER, percentage: 5 },
+  ],
+  scheduleSkeleton: [
+    { title: "Breakfast, Badge Collection & Check-in", startOffsetMinutes: 0, durationMinutes: 60, description: "Morning networking and registration." },
+    { title: "Opening Keynote & Company Vision", startOffsetMinutes: 60, durationMinutes: 60, description: "Keynote presentation by executive leadership." },
+    { title: "Mid-Morning Break & Refreshments", startOffsetMinutes: 120, durationMinutes: 30, description: "Coffee bar and informal discussions." },
+    { title: "Departmental Deep Dives & Workshops", startOffsetMinutes: 150, durationMinutes: 90, description: "Breakout group presentations and strategy sessions." },
+    { title: "Networking Lunch", startOffsetMinutes: 240, durationMinutes: 60, description: "Catered lunch buffet." },
+    { title: "Panel Discussion & Open Q&A", startOffsetMinutes: 300, durationMinutes: 60, description: "Cross-functional leadership panel." },
+    { title: "Closing Remarks & Team Recognition", startOffsetMinutes: 360, durationMinutes: 45, description: "Summary, awards, and next steps." },
+  ],
+  formTemplateIds: ["conference_registration"],
+  whatYouGetSummary: [
+    "13 milestone tasks for professional corporate meetings and retreats",
+    "Detailed budget split emphasizing venue acoustics, catering, and materials",
+    "6 enterprise vendor types for AV, staging, catering, and badges",
+    "Comprehensive attendee registration form capturing job titles and breakout choices",
+    "Structured 7-hour corporate summit schedule skeleton",
+  ],
+};

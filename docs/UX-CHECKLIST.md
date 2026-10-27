@@ -40,6 +40,12 @@ Audited viewports:
 | **Admin Categories (`/admin/categories`)** | 360x640, 768x1024, 1280x800 | Create/rename modals; hide/unhide with reason | Yes | Focus-trapped dialogs; input character counters; mobile card list. |
 | **Admin Reports (`/admin/reports`)** | 360x640, 768x1024, 1280x800 | Plain text details wrapping; status action buttons touch target | Yes | `whitespace-pre-wrap` plain text box; 36px-44px action buttons; quick suspend flow. |
 | **Admin Log (`/admin/log`)** | 360x640, 768x1024, 1280x800 | Read-only audit log items wrapping; date time display | Yes | Card layout with clean justification callout and timestamp. |
+| **Public Landing Page (`/`)** | 360x640, 768x1024, 1280x800 | Hero button tap targets; accessible FAQ accordion; responsive feature grid; no third-party assets | Yes | Server-rendered; pure CSS/SVG icons; accessible `<details>`/`<summary>` accordion; honest copy without fake testimonials or statistics. |
+| **Templates Gallery (`/templates`)** | 360x640, 768x1024, 1280x800 | Template card touch targets; category tags contrast; responsive grid reflow | Yes | Grid reflows from 1 col on mobile to 3 cols on desktop; 44px "View blueprint" CTA; static rendering. |
+| **Template Blueprint (`/templates/[slug]`)** | 360x640, 768x1024, 1280x800 | Timeline task list readability; budget progress bars; sample schedule wrap; "Use this template" button | Yes | Read-only sample timeline and budget breakdown; primary action links to wizard with validated slug; unknown slugs 404. |
+| **Public Explore Directory (`/explore`)** | 360x640, 768x1024, 1280x800 | Filter toolbar mobile wrapping; search input mode; event cards touch target; pagination bounds | Yes | Pure server-rendered; IP rate-limited; zero PII leakage; bounded 1-200 pagination; sold-out badge and free pricing indicators. |
+| **Privacy Policy (`/privacy`)** | 360x640, 768x1024, 1280x800 | Long-form reading typography; prominent legal disclaimer banner; contact mailto link | Yes | Single h1; `prose` styling with high contrast; draft disclaimer banner with `role="alert"`; marked `noindex`. |
+| **Terms of Service (`/terms`)** | 360x640, 768x1024, 1280x800 | Long-form reading typography; prominent legal disclaimer banner; organizer duties disclosure | Yes | Single h1; `prose` styling; draft disclaimer banner with `role="alert"`; marked `noindex`. |
 
 ## Universal Accessibility Standards Verified
 

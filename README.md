@@ -65,12 +65,17 @@ npx prisma generate
 npm run dev
 ```
 
-- Open [http://localhost:3000](http://localhost:3000) — to view the Event Platform home page.
+- Open [http://localhost:3000](http://localhost:3000) — Public Landing Page (features, honest roadmap disclosures, accessible FAQ).
+- Open [http://localhost:3000/templates](http://localhost:3000/templates) — Event Templates Gallery (wedding, conference, birthday, etc.).
+- Open [http://localhost:3000/templates/[slug]](http://localhost:3000/templates/[slug]) — Template Blueprint & Timeline preview.
+- Open [http://localhost:3000/explore](http://localhost:3000/explore) — Public Explore directory (opt-in public events, free filtering, search).
+- Open [http://localhost:3000/privacy](http://localhost:3000/privacy) — Draft Privacy Policy (technical disclosure, see `docs/LAUNCH-CHECKLIST.md`).
+- Open [http://localhost:3000/terms](http://localhost:3000/terms) — Draft Terms of Service (technical disclosure, see `docs/LAUNCH-CHECKLIST.md`).
 - Open [http://localhost:3000/register](http://localhost:3000/register) — register a new account.
 - Open [http://localhost:3000/login](http://localhost:3000/login) — sign in.
 - Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard) — protected user dashboard.
 - Open [http://localhost:3000/dashboard/events](http://localhost:3000/dashboard/events) — "My Events" list with search & status filters.
-- Open [http://localhost:3000/dashboard/events/new](http://localhost:3000/dashboard/events/new) — 7-step guided event creation wizard.
+- Open [http://localhost:3000/dashboard/events/new](http://localhost:3000/dashboard/events/new) — 7-step guided event creation wizard (supports `?template=[slug]`).
 - Open [http://localhost:3000/dashboard/events/[id]](http://localhost:3000/dashboard/events/[id]) — Event Control Center (Overview tab).
 - Open [http://localhost:3000/dashboard/events/[id]/tasks](http://localhost:3000/dashboard/events/[id]/tasks) — Event Tasks tab (CRUD, filters, quick status updates).
 - Open [http://localhost:3000/dashboard/events/[id]/schedule](http://localhost:3000/dashboard/events/[id]/schedule) — Event Schedule / Agenda tab (grouped by day, bounds check).
@@ -82,29 +87,40 @@ npm run dev
 - Open [http://localhost:3000/dashboard/events/[id]/tickets](http://localhost:3000/dashboard/events/[id]/tickets) — Event Tickets tab (ticket tiers, price & quantity limits, orders list).
 - Open [http://localhost:3000/dashboard/events/[id]/checkin](http://localhost:3000/dashboard/events/[id]/checkin) — Event Check-in tab (camera QR scanner, manual/USB code entry, live counters, guest check-in, undo).
 - Open [http://localhost:3000/dashboard/events/[id]/analytics](http://localhost:3000/dashboard/events/[id]/analytics) — Event Analytics tab (headcount, ticket sales, check-in rate, vendor budget, accessible SVG charts, section permissions).
-- Open [http://localhost:3000/dashboard/events/[id]/ai](http://localhost:3000/dashboard/events/[id]/ai) — AI Co-Pilot tab (AI Plan Generator proposing tasks, vendors, budget allocations & forms; review individually or bulk).
-- Open [http://localhost:3000/dashboard/notifications](http://localhost:3000/dashboard/notifications) — In-app Notifications list (paginated, unread/all filters, per-item read/unread/delete).
-- Open [http://localhost:3000/dashboard/notifications/settings](http://localhost:3000/dashboard/notifications/settings) — Notification Preferences (toggle Activity, Reminders, Team categories).
-- Open [http://localhost:3000/dashboard/events/[id]/settings](http://localhost:3000/dashboard/events/[id]/settings) — Event Settings & Lifecycle tab (including Team Management, Role Matrix, Public Event Page slug, contact email).
-- Open [http://localhost:3000/dashboard/calendar](http://localhost:3000/dashboard/calendar) — Master Calendar (Month Grid & List views, includes vendor payment due milestones).
-- Open [http://localhost:3000/invite/[token]](http://localhost:3000/invite/[token]) — Team Invitation Acceptance page (email-verified gate, atomic membership creation).
-- Open [http://localhost:3000/e/[publicSlug]](http://localhost:3000/e/[publicSlug]) — Public Event Page (clean attendee-facing event overview, schedule, and free ticket checkout).
-- Open [http://localhost:3000/orders/[token]](http://localhost:3000/orders/[token]) — Attendee Order Confirmation page (ticket overview, secret online meeting URL for attendees).
-- Open [http://localhost:3000/t/[code]](http://localhost:3000/t/[code]) — Digital Ticket Pass with QR code.
-- Open [http://localhost:3000/rsvp/[token]](http://localhost:3000/rsvp/[token]) — Public Personal RSVP page (confirm/decline with party size).
-- Open [http://localhost:3000/join/[token]](http://localhost:3000/join/[token]) — Public General Registration page (capacity-checked, updates existing emails).
-- Open [http://localhost:3000/f/[publicId]](http://localhost:3000/f/[publicId]) — Public custom Form response page (validation, field types, anti-spam honeypot).
-- Open [http://localhost:3000/profile](http://localhost:3000/profile) — view and edit profile name / change password.
-- Open [http://localhost:3000/api/health](http://localhost:3000/api/health) — returns `{"status":"ok"}` confirming database connectivity.
+- Open [http://localhost:3000/dashboard/events/[id]/ai](http://localhost:3000/dashboard/events/[id]/ai) — AI Co-Pilot & Template Plan tab (review suggestions individually or in bulk).
+- Open [http://localhost:3000/dashboard/notifications](http://localhost:3000/dashboard/notifications) — In-app Notifications list.
+- Open [http://localhost:3000/dashboard/events/[id]/settings](http://localhost:3000/dashboard/events/[id]/settings) — Event Settings & Lifecycle tab (including "Show in Explore" switch, Team Management, Role Matrix).
+- Open [http://localhost:3000/dashboard/calendar](http://localhost:3000/dashboard/calendar) — Master Calendar.
+- Open [http://localhost:3000/e/[publicSlug]](http://localhost:3000/e/[publicSlug]) — Public Event Page (with Open Graph, Twitter cards, and Schema.org Event JSON-LD if listed in Explore).
 
-### Local Development Demo Account
+### Demo Data Management (Safe Seed & Reset)
 > [!IMPORTANT]
-> The demo account `organizer@example.com` (`Password123!`) is strictly for **LOCAL DEVELOPMENT ONLY** and must **NEVER** be created or deployed in production environments.
-> To initialize or update this local development user, run:
+> Demo scripts use non-routable `@demo.example` email addresses and generate randomized passwords printed **ONCE** to the console. They strictly refuse to run when `NODE_ENV=production`.
+>
+> **Seed Demo Data:**
 > ```bash
-> npx tsx scripts/dev-create-demo-user.ts
+> npm run db:seed:demo
 > ```
-> This script strictly refuses to execute whenever `NODE_ENV=production`.
+> Populates 3 demo users (organizer, finance, volunteer) and 3 realistic events (Wedding, Corporate Summit listed in Explore, Birthday) with tasks, schedules, vendors, budget plans, guests across all statuses, a published form with responses, tickets, and readiness snapshots.
+>
+> **Reset Demo Data:**
+> ```bash
+> npm run db:reset-demo
+> ```
+> Safely identifies and removes **ONLY** demo users and demo events, along with physical uploaded files, preserving real users' data completely untouched.
+
+### Event Templates Architecture
+Event templates provide battle-tested checklists and plans for popular event categories.
+- **Location:** `src/features/templates/data/` (e.g. `wedding.ts`, `corporate-event.ts`, `conference.ts`).
+- **Schema:** Defined in `src/features/templates/schema.ts` (`EventTemplateSchema`). Online events are schema-validated to prohibit venue, catering, and decoration items.
+- **How to add a template:**
+  1. Create a new file in `src/features/templates/data/[slug].ts` conforming to `EventTemplate`.
+  2. Add it to `TEMPLATES_LIST` in `src/features/templates/registry.ts`.
+  3. The template is immediately validated against the schema and appears in `/templates`, `/templates/[slug]`, and the wizard prefill flow.
+
+### Draft Legal Policies Notice
+> [!WARNING]
+> The draft pages at `/privacy` and `/terms` are technical summaries based on what the software code currently collects. They **do not constitute legal advice**. Before commercial production launch, review and replace these drafts according to [`docs/LAUNCH-CHECKLIST.md`](docs/LAUNCH-CHECKLIST.md).
 
 ### 6. Run Test Suites
 
@@ -181,6 +197,11 @@ npx tsx scripts/test-phase8b.ts
 Verify Phase 9A (Dashboard Home Queries, Role-Based Capacity & Section Hiding, Admin 404 Guard, Role Isolation, Account Disabling & Session Termination, Event Suspension & Notices, Category Hiding, Public Reporting & Limits):
 ```bash
 npx tsx scripts/test-phase9a.ts
+```
+
+Verify Phase 9B (Landing Page Honesty, Templates Registry & Zod Schema, Wizard Prefill, Explore Directory & Opt-in Toggle, Zero PII Leakage, Sitemap & Robots, Escaped JSON-LD, Idempotent Demo Seed & Reset):
+```bash
+npx tsx scripts/test-phase9b.ts
 ```
 
 ### 7. Running Notification Reminders & Cron Job Locally

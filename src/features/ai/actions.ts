@@ -241,6 +241,8 @@ export interface RecommendationItemDTO {
   isDuplicate: boolean;
   duplicateReason?: string;
   deadlineInPast?: boolean;
+  disabled?: boolean;
+  disabledReason?: string;
 }
 
 export async function getAIRecommendationAction(recommendationId: string) {
@@ -269,7 +271,7 @@ export async function getAIRecommendationAction(recommendationId: string) {
       return { success: false, error: "Recommendation not found." };
     }
 
-    if (!can(user, "ai.use", rec.event)) {
+    if (!can(user, "ai.use", rec.event) && !can(user, "readiness.use", rec.event) && !can(user, "template.apply", rec.event)) {
       return { success: false, error: "Forbidden: Access denied." };
     }
 
@@ -282,9 +284,9 @@ export async function getAIRecommendationAction(recommendationId: string) {
 
     const items: RecommendationItemDTO[] = rec.items.map((item) => {
       const payload = (item.payload || {}) as Record<string, unknown>;
-      let isDuplicate = false;
-      let duplicateReason: string | undefined;
-      let deadlineInPast: boolean | undefined;
+      let isDuplicate = Boolean(payload.isDuplicate);
+      let duplicateReason: string | undefined = payload.duplicateReason ? String(payload.duplicateReason) : undefined;
+      let deadlineInPast: boolean | undefined = Boolean(payload.deadlineInPast);
 
       if (item.kind === "TASK") {
         const title = String(payload.title || "");
@@ -318,6 +320,11 @@ export async function getAIRecommendationAction(recommendationId: string) {
           isDuplicate = true;
           duplicateReason = `A form derived from this template may already exist.`;
         }
+      } else if (item.kind === "SCHEDULE") {
+        // Schedule item payload has title, description, startOffsetMinutes, durationMinutes
+        if (!duplicateReason && payload.duplicateReason) {
+          duplicateReason = String(payload.duplicateReason);
+        }
       }
 
       return {
@@ -330,6 +337,8 @@ export async function getAIRecommendationAction(recommendationId: string) {
         isDuplicate,
         duplicateReason,
         deadlineInPast,
+        disabled: Boolean(payload.disabled),
+        disabledReason: payload.disabledReason ? String(payload.disabledReason) : undefined,
       };
     });
 
@@ -338,7 +347,9 @@ export async function getAIRecommendationAction(recommendationId: string) {
       recommendation: {
         id: rec.id,
         eventId: rec.eventId,
-        summary: (rec.result as Record<string, unknown>)?.summary as string || "",
+        type: rec.type,
+        summary: ((rec.result as Record<string, unknown>)?.summary as string) ||
+          ((rec.result as Record<string, unknown>)?.templateName as string ? `Plan suggestions derived from the ${(rec.result as Record<string, unknown>).templateName} template.` : ""),
         provider: rec.provider,
         model: rec.model,
         status: rec.status,
@@ -358,14 +369,17 @@ export async function getAIRecommendationAction(recommendationId: string) {
 // 3. Accept Item Action
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function acceptRecommendationItemAction(input: {
-  itemId: string;
-  editedTitle?: string;
-  editedPriority?: TaskPriority;
-  overwriteBudgetConfirm?: boolean;
-}) {
+export async function acceptRecommendationItemAction(
+  input: {
+    itemId: string;
+    editedTitle?: string;
+    editedPriority?: TaskPriority;
+    overwriteBudgetConfirm?: boolean;
+  },
+  overrideUser?: { id: string }
+) {
   try {
-    const user = await requireUser();
+    const user = overrideUser ?? (await requireUser());
 
     const item = await prisma.aIRecommendationItem.findUnique({
       where: { id: input.itemId },
@@ -385,7 +399,11 @@ export async function acceptRecommendationItemAction(input: {
     }
 
     const event = item.recommendation.event;
-    if (!can(user, "ai.use", event) && !can(user, "readiness.use", event)) {
+    if (
+      !can(user, "ai.use", event) &&
+      !can(user, "readiness.use", event) &&
+      !can(user, "template.apply", event)
+    ) {
       return { success: false, error: "Forbidden: Only OWNER and MANAGER can accept suggestions." };
     }
 
@@ -531,6 +549,26 @@ export async function acceptRecommendationItemAction(input: {
           });
         }
         createdEntityId = createdForm.id;
+      } else if (currentItem.kind === "SCHEDULE") {
+        const finalTitle = (input.editedTitle || (payload.title as string) || "Schedule Item").slice(0, 120).trim();
+        const finalDesc = payload.description ? String(payload.description).slice(0, 500) : null;
+        let startsAt = event.startsAt ? new Date(event.startsAt) : new Date();
+        const offsetMinutes = Number(payload.startOffsetMinutes) || 0;
+        startsAt = new Date(startsAt.getTime() + offsetMinutes * 60 * 1000);
+        const durationMinutes = Number(payload.durationMinutes) || 60;
+        const endsAt = new Date(startsAt.getTime() + durationMinutes * 60 * 1000);
+
+        const createdSchedule = await tx.scheduleItem.create({
+          data: {
+            eventId: event.id,
+            title: finalTitle,
+            description: finalDesc,
+            startsAt,
+            endsAt,
+            createdById: user.id,
+          },
+        });
+        createdEntityId = createdSchedule.id;
       }
 
       const updated = await tx.aIRecommendationItem.update({
@@ -560,11 +598,26 @@ export async function acceptRecommendationItemAction(input: {
           count: 1,
         },
       });
+    } else if (item.recommendation.type === "TEMPLATE") {
+      await logAuditEvent({
+        userId: user.id,
+        action: "template:item_accepted",
+        entityType: "EVENT",
+        entityId: event.id,
+        metadata: {
+          itemId: item.id,
+          kind: item.kind,
+        },
+      });
     }
 
-    revalidatePath(`/dashboard/events/${event.id}/ai`);
-    revalidatePath(`/dashboard/events/${event.id}/readiness`);
-    revalidatePath(`/dashboard/events/${event.id}`);
+    try {
+      revalidatePath(`/dashboard/events/${event.id}/ai`);
+      revalidatePath(`/dashboard/events/${event.id}/readiness`);
+      revalidatePath(`/dashboard/events/${event.id}`);
+    } catch {
+      // In tests or non-request context, revalidatePath is ignored
+    }
     return { success: true, item: result.updated, createdEntityId: result.createdEntityId };
   } catch (error: unknown) {
     if (error instanceof Error) {
@@ -613,7 +666,11 @@ export async function rejectRecommendationItemAction(itemId: string) {
       return { success: false, error: "Item not found." };
     }
 
-    if (!can(user, "ai.use", item.recommendation.event) && !can(user, "readiness.use", item.recommendation.event)) {
+    if (
+      !can(user, "ai.use", item.recommendation.event) &&
+      !can(user, "readiness.use", item.recommendation.event) &&
+      !can(user, "template.apply", item.recommendation.event)
+    ) {
       return { success: false, error: "Forbidden: Access denied." };
     }
 
@@ -665,7 +722,11 @@ export async function bulkAcceptRecommendationItemsAction(input: {
       return { success: false, error: "Recommendation not found." };
     }
 
-    if (!can(user, "ai.use", rec.event) && !can(user, "readiness.use", rec.event)) {
+    if (
+      !can(user, "ai.use", rec.event) &&
+      !can(user, "readiness.use", rec.event) &&
+      !can(user, "template.apply", rec.event)
+    ) {
       return { success: false, error: "Forbidden: Access denied." };
     }
 
@@ -725,7 +786,11 @@ export async function bulkRejectRecommendationItemsAction(input: {
       return { success: false, error: "Recommendation not found." };
     }
 
-    if (!can(user, "ai.use", rec.event)) {
+    if (
+      !can(user, "ai.use", rec.event) &&
+      !can(user, "readiness.use", rec.event) &&
+      !can(user, "template.apply", rec.event)
+    ) {
       return { success: false, error: "Forbidden: Access denied." };
     }
 

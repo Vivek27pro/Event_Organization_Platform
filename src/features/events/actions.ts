@@ -264,6 +264,14 @@ export async function saveEventDraftAction(input: EventFormInput): Promise<Actio
     return created;
   });
 
+  if (data.templateSlug) {
+    const { applyTemplatePlanAction } = await import("@/features/templates/actions");
+    await applyTemplatePlanAction({
+      eventId: newEvent.id,
+      templateSlug: data.templateSlug,
+    });
+  }
+
   revalidatePath("/dashboard/events");
 
   return {

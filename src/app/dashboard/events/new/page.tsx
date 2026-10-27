@@ -2,9 +2,16 @@ import { requireUser } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import { EventWizard } from "@/components/events/event-wizard";
 import { DashboardSidebar } from "@/components/shared/dashboard-sidebar";
+import { extractTemplateWizardPrefill } from "@/features/templates/registry";
 
-export default async function NewEventPage() {
+interface NewEventPageProps {
+  searchParams?: Promise<{ template?: string }>;
+}
+
+export default async function NewEventPage({ searchParams }: NewEventPageProps) {
   const sessionUser = await requireUser();
+  const resolvedParams = searchParams ? await searchParams : {};
+  const templatePrefill = extractTemplateWizardPrefill(resolvedParams.template);
 
   const categories = await prisma.eventCategory.findMany({
     where: {
@@ -20,7 +27,7 @@ export default async function NewEventPage() {
 
       <main className="flex-1 flex flex-col min-w-0">
         <div className="p-6 md:p-8 max-w-5xl mx-auto w-full">
-          <EventWizard categories={categories} />
+          <EventWizard categories={categories} templatePrefill={templatePrefill} />
         </div>
       </main>
     </div>

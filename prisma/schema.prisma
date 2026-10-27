@@ -325,6 +325,7 @@ model Event {
   tagline            String?         @db.VarChar(120)
   suspendedAt        DateTime?       @map("suspended_at")
   suspendedReason    String?         @map("suspended_reason") @db.VarChar(200)
+  listedInExplore    Boolean         @default(false) @map("listed_in_explore")
   createdAt          DateTime        @default(now()) @map("created_at")
   updatedAt          DateTime        @updatedAt @map("updated_at")
 
@@ -352,6 +353,7 @@ model Event {
   @@index([ownerId])
   @@index([categoryId])
   @@index([status])
+  @@index([status, visibility, listedInExplore, startsAt])
   @@map("events")
 }
 
@@ -814,6 +816,7 @@ enum AIRecommendationType {
   PLAN
   CHECK
   TIMELINE
+  TEMPLATE
 }
 
 enum AIRecommendationStatus {
@@ -826,6 +829,7 @@ enum AIRecommendationItemKind {
   VENDOR
   BUDGET
   FORM
+  SCHEDULE
 }
 
 enum AIRecommendationItemStatus {

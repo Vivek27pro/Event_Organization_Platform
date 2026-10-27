@@ -66,6 +66,10 @@ export type Action =
   | "readiness.use"
   | "nudges:view"
   | "nudges.view"
+  | "template:apply"
+  | "template.apply"
+  | "explore:manage"
+  | "explore.manage"
   | (string & {});
 
 export type RoleCapabilityValue = boolean | "conditional";
@@ -482,6 +486,21 @@ export const ROLE_PERMISSIONS_MATRIX: PermissionDefinition[] = [
     description: "View and dismiss time-sensitive event advice on the Control Center",
     roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
   },
+  // Templates & Discovery (Phase 9B)
+  {
+    action: "template:apply",
+    category: "Templates",
+    label: "Apply Template Plan",
+    description: "Apply pre-built milestone tasks, vendor items, budget and forms from a template",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
+  {
+    action: "explore:manage",
+    category: "Discovery",
+    label: "Manage Explore Visibility",
+    description: "Toggle listing status on the public Explore page",
+    roles: { OWNER: true, MANAGER: true, FINANCE: false, GUEST_MANAGER: false, VOLUNTEER: false },
+  },
 ];
 
 /**
@@ -637,6 +656,17 @@ export const ROLE_CAPABILITIES_DISPLAY: GroupedRoleCapability[] = [
       VOLUNTEER: "No access",
     },
   },
+  {
+    feature: "Explore Listing & Templates",
+    category: "Discovery & Templates",
+    roles: {
+      OWNER: "Manage explore visibility & apply templates",
+      MANAGER: "Manage explore visibility & apply templates",
+      FINANCE: "No access",
+      GUEST_MANAGER: "No access",
+      VOLUNTEER: "No access",
+    },
+  },
 ];
 
 export interface UserPermissionContext {
@@ -701,6 +731,10 @@ function normalizeAction(action: Action): Action {
       return "readiness:use";
     case "nudges.view":
       return "nudges:view";
+    case "template.apply":
+      return "template:apply";
+    case "explore.manage":
+      return "explore:manage";
     default:
       return action;
   }

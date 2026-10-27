@@ -32,6 +32,7 @@ export async function generateMetadata({
       visibility: true,
       status: true,
       suspendedAt: true,
+      bannerUrl: true,
     },
   });
 
@@ -40,13 +41,33 @@ export async function generateMetadata({
   }
 
   const isPrivate = event?.visibility === "PRIVATE";
+  const desc =
+    event.description
+      ?.slice(0, 160)
+      .replace(/[\r\n]+/g, " ")
+      .trim() || `Register for ${event.name}`;
+  const banner =
+    event.bannerUrl && event.bannerUrl.startsWith("https://")
+      ? event.bannerUrl
+      : undefined;
 
   return {
     title: `${event.name} | Event Platform`,
-    description: event.description?.slice(0, 160) || `Register for ${event.name}`,
+    description: desc,
     robots: isPrivate
       ? { index: false, follow: false }
       : { index: true, follow: true },
+    openGraph: {
+      title: event.name,
+      description: desc,
+      images: banner ? [banner] : undefined,
+    },
+    twitter: {
+      card: banner ? "summary_large_image" : "summary",
+      title: event.name,
+      description: desc,
+      images: banner ? [banner] : undefined,
+    },
   };
 }
 
@@ -63,6 +84,7 @@ export default async function PublicEventPage({ params }: PublicEventPageProps) 
       description: true,
       status: true,
       suspendedAt: true,
+      listedInExplore: true,
       mode: true,
       visibility: true,
       startsAt: true,
@@ -208,6 +230,54 @@ export default async function PublicEventPage({ params }: PublicEventPageProps) 
       ? "light"
       : "";
 
+  // Schema.org Event JSON-LD ONLY for events listed in Explore
+  let jsonLdScript = null;
+  if (
+    event.listedInExplore &&
+    event.status === "PUBLISHED" &&
+    event.visibility === "PUBLIC" &&
+    !event.suspendedAt
+  ) {
+    const jsonLdData: Record<string, unknown> = {
+      "@context": "https://schema.org",
+      "@type": "Event",
+      name: event.name,
+      description: event.description
+        ? event.description.slice(0, 500).replace(/[\r\n]+/g, " ").trim()
+        : event.name,
+      startDate: event.startsAt ? new Date(event.startsAt).toISOString() : undefined,
+      endDate: event.endsAt ? new Date(event.endsAt).toISOString() : undefined,
+      eventStatus: "https://schema.org/EventScheduled",
+      eventAttendanceMode:
+        event.mode === "ONLINE"
+          ? "https://schema.org/OnlineEventAttendanceMode"
+          : event.mode === "HYBRID"
+          ? "https://schema.org/MixedEventAttendanceMode"
+          : "https://schema.org/OfflineEventAttendanceMode",
+    };
+
+    if (safeBannerUrl) {
+      jsonLdData.image = [safeBannerUrl];
+    }
+
+    if (event.venueName && event.mode !== "ONLINE") {
+      jsonLdData.location = {
+        "@type": "Place",
+        name: event.venueName,
+      };
+    }
+
+    // Escape '<' as '\u003c' to prevent script breakout
+    const safeJsonString = JSON.stringify(jsonLdData).replace(/</g, "\\u003c");
+
+    jsonLdScript = (
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonString }}
+      />
+    );
+  }
+
   return (
     <div
       className={`min-h-screen bg-background text-foreground py-8 px-4 sm:px-6 ${themeModeClass}`}
@@ -218,6 +288,7 @@ export default async function PublicEventPage({ params }: PublicEventPageProps) 
         } as React.CSSProperties
       }
     >
+      {jsonLdScript}
       <div className="max-w-4xl mx-auto space-y-8">
         {/* Banner image (https only, no-referrer policy) */}
         {safeBannerUrl && (

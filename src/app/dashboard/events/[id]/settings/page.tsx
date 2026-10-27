@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { EventActionButtons } from "@/components/events/event-action-buttons";
 import { RsvpSettingsCard } from "@/components/events/rsvp-settings-card";
 import { PublicPageSettingsCard } from "@/components/events/public-page-settings-card";
+import { ExploreSettingsCard } from "@/components/events/explore-settings-card";
 import { EventCustomizationCard } from "@/components/events/event-customization-card";
 import { TeamManagementCard } from "@/components/events/team-management-card";
 import {
@@ -148,6 +149,16 @@ export default async function EventSettingsPage({ params }: EventSettingsPagePro
         publicSlug={event.publicSlug}
         initialContactEmail={event.contactEmail}
         eventStatus={event.status}
+      />
+
+      {/* Public Explore Directory Listing (Phase 9B) */}
+      <ExploreSettingsCard
+        eventId={event.id}
+        isOwnerOrManager={isOwner || role === "MANAGER"}
+        initialListedInExplore={event.listedInExplore}
+        eventStatus={event.status}
+        eventVisibility={event.visibility}
+        isSuspended={Boolean(event.suspendedAt)}
       />
 
       {/* Visual Customization & Branding (Phase 6C) */}

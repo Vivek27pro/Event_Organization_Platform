@@ -19,8 +19,12 @@
 
 - **Phase 9A — Dashboard Home, Admin Panel & Mobile/Accessibility Pass**: Unified Dashboard Home (`/dashboard`) with real-data role-gated sections (Upcoming events with capacity visibility check, assigned tasks with interactive status toggles, attention engine hard-capped at 3 events and 5 items without AI calls, draft events, notifications, and `intendedUse` personalized empty states); Platform Admin Panel (`/admin`, `/admin/users`, `/admin/events`, `/admin/categories`, `/admin/reports`, `/admin/log`) with strict 404 guard for non-admins/unverified/disabled users, rate limiting, and zero event workspace data access; account disabling with immediate session termination; event suspension with shared availability helper, order/ticket notices with hidden QR, and workspace warning banner; category hiding (`isHidden`); anonymous public event reporting (`/e/[publicSlug]`) with IP rate limiting and 50 open report caps; admin promotion CLI (`scripts/create-admin.ts`); universal mobile and WCAG AA accessibility audit (`docs/UX-CHECKLIST.md`); and production-safe sanitized error boundaries.
 
+- **Phase 9B — Landing Page, Templates, Explore Page & Demo Data**: Public server-rendered landing page (`/`) with honest copy, accessible FAQ accordion, and zero third-party assets; 7 ready-made event templates with public blueprint previews (`/templates`, `/templates/[slug]`), Zod validation, and wizard prefill flow; human-in-the-loop template plan application via AI recommendation engine (`TEMPLATE` type, `SCHEDULE` item kind) with race-condition protected row locks; opt-in public Explore directory (`/explore`) with IP rate limiting, search, category/mode filters, bounded pagination, zero PII exposure, and Explore settings toggle (`listedInExplore`); dynamic `/sitemap.xml` and `/robots.txt`; schema.org Event JSON-LD escaping for listed events; draft legal pages (`/privacy`, `/terms`) with visible review banners and `docs/LAUNCH-CHECKLIST.md`; safe idempotent demo data seed and reset CLI scripts (`db:seed:demo`, `db:reset-demo`); and 119 automated tests (`scripts/test-phase9b.ts`).
+
 ## Current Phase
-- **Phase 9B — Landing Page, Templates, Explore Page & Demo Data**: IN PROGRESS.
+- **Phase 9B — Landing Page, Templates, Explore Page & Demo Data**: COMPLETED.
+- **Phase 9C — Production Hardening**: IN PROGRESS (Email, storage, rate limiter, env checks, security headers, logging).
+- **Phase 9D — Playwright E2E Tests, CI & Deployment**: Next (Playwright end-to-end tests, CI, deployment guide and final audit).
 
 ## Roadmap Note
 - **Phase 4A**: Guests & RSVP (Completed)
@@ -38,8 +42,9 @@
   - **Phase 8B**: Check My Event, Timeline & Smart Nudges (Completed)
 - **Phase 9**: Public Experience, Templates, Discovery & Production Readiness (Split)
   - **Phase 9A**: Dashboard Home, Admin Panel & Mobile/Accessibility Pass (Completed)
-  - **Phase 9B**: Landing Page, Templates, Explore Page & Demo Data (In Progress)
-  - **Phase 9C**: Production Readiness (Shared storage and rate limits, security headers, Playwright end-to-end tests, deployment guide) (Next)
+  - **Phase 9B**: Landing Page, Templates, Explore Page & Demo Data (Completed)
+  - **Phase 9C**: Production Hardening (Email, storage, rate limiter, env checks, security headers, logging) (In Progress)
+  - **Phase 9D**: Playwright E2E Tests, CI & Deployment (Playwright end-to-end tests, CI, deployment guide and final audit) (Next)
 - **Phase 6B (Postponed)**: Razorpay Test Payments (postponed until Razorpay account is ready; paid tickets remain blocked at checkout with "Online payment coming soon")
 
 ## Known Issues

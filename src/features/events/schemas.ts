@@ -86,6 +86,9 @@ export const eventFormSchema = z.object({
 
   // Step 6: Payment
   paymentType: PaymentTypeEnum.default("FREE"),
+
+  // Template origin (Phase 9B)
+  templateSlug: z.string().optional(),
 });
 
 export type EventFormInput = z.infer<typeof eventFormSchema>;

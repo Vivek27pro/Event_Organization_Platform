@@ -105,6 +105,14 @@ Features and ideas that are **not** in the MVP. They may be built later.
 - [ ] GDPR / data export requests (machine-readable ZIP with JSON/CSV exports)
 - [ ] User deletion and account anonymization flow (right to be forgotten)
 - [ ] Automated content moderation tooling (keyword filters, automated phishing/scam scoring)
-- [ ] Event suspension appeal and resolution workflow
 - [ ] Platform-wide broadcast announcements banner for maintenance or policy updates
 - [ ] Email alerts to admins when new open reports exceed threshold
+- [ ] Testimonials and customer case studies once authentic user reviews exist
+- [ ] Multi-language support (i18n) for public landing, templates, and explore pages
+- [ ] Official blog, updates, and organizer knowledgebase
+- [ ] Dedicated pricing tiers page (when paid ticketing and organizer subscriptions go live)
+- [ ] Featured events section on Explore page with editorial curation
+- [ ] Interactive geospatial map view for Explore in-person events
+- [ ] Dedicated category landing pages (`/explore/category/[slug]`) with SEO metadata
+- [ ] Community-submitted event templates and template review marketplace
+- [ ] "Save my existing event as a reusable template" action for organizers

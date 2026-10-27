@@ -56,6 +56,7 @@ interface AIPlanWorkspaceProps {
 interface ActiveRecommendationData {
   id: string;
   eventId: string;
+  type?: string;
   summary: string;
   provider: string;
   model: string;
@@ -357,11 +358,13 @@ export function AIPlanWorkspace({
   const vendorItems = recommendation?.items.filter((it) => it.kind === "VENDOR") || [];
   const budgetItems = recommendation?.items.filter((it) => it.kind === "BUDGET") || [];
   const formItems = recommendation?.items.filter((it) => it.kind === "FORM") || [];
+  const scheduleItems = recommendation?.items.filter((it) => it.kind === "SCHEDULE") || [];
 
   const pendingTasksCount = taskItems.filter((i) => i.status === "SUGGESTED").length;
   const pendingVendorsCount = vendorItems.filter((i) => i.status === "SUGGESTED").length;
   const pendingBudgetCount = budgetItems.filter((i) => i.status === "SUGGESTED").length;
   const pendingFormsCount = formItems.filter((i) => i.status === "SUGGESTED").length;
+  const pendingScheduleCount = scheduleItems.filter((i) => i.status === "SUGGESTED").length;
 
   return (
     <div className="space-y-8 max-w-5xl">
@@ -563,6 +566,21 @@ export function AIPlanWorkspace({
       {/* 6. Active Plan Reviewable Groups */}
       {recommendation && !loadingRecommendation && (
         <div className="space-y-6">
+          {/* Template Plan Banner */}
+          {recommendation.type === "TEMPLATE" && (
+            <div className="p-4 sm:p-5 rounded-xl border border-primary/30 bg-primary/10 flex items-start gap-3">
+              <Sparkles className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h2 className="text-sm sm:text-base font-semibold text-foreground">
+                  Apply the template plan: review suggested tasks, vendors, budget and forms
+                </h2>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  These items were generated from your chosen event template. Review each item, edit titles or priority, and click Accept to add them to your event.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Strategy Summary Card */}
           <div className="p-4 rounded-xl border border-border bg-card flex items-start gap-3">
             <Sparkles className="h-5 w-5 text-primary shrink-0 mt-0.5" />
@@ -1138,6 +1156,128 @@ export function AIPlanWorkspace({
               )}
             </CardContent>
           </Card>
+
+          {/* GROUP 5: SCHEDULE SKELETON */}
+          {scheduleItems.length > 0 && (
+            <Card className="border-border">
+              <CardHeader className="pb-3 flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-purple-500" />
+                    Sample Schedule Skeleton ({scheduleItems.length})
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Adds sample agenda milestones relative to your event start time. All session times remain fully editable.
+                  </CardDescription>
+                </div>
+
+                {pendingScheduleCount > 0 && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => triggerBulkAccept("SCHEDULE", pendingScheduleCount)}
+                      disabled={itemActionPending !== null}
+                      className="h-8 text-xs gap-1"
+                    >
+                      <CheckCheck className="h-3.5 w-3.5 text-emerald-600" />
+                      Accept all ({pendingScheduleCount})
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => triggerBulkReject("SCHEDULE", pendingScheduleCount)}
+                      disabled={itemActionPending !== null}
+                      className="h-8 text-xs text-muted-foreground"
+                    >
+                      Reject all
+                    </Button>
+                  </div>
+                )}
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {scheduleItems.map((item) => {
+                  const payload = item.payload as Record<string, unknown>;
+                  const isDecided = item.status !== "SUGGESTED";
+                  const offset = Number(payload.startOffsetMinutes) || 0;
+                  const duration = Number(payload.durationMinutes) || 60;
+
+                  return (
+                    <div
+                      key={item.id}
+                      className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
+                        item.status === "ACCEPTED"
+                          ? "border-emerald-500/30 bg-emerald-500/5"
+                          : item.status === "REJECTED"
+                          ? "border-border/40 bg-muted/20 opacity-60"
+                          : "border-border bg-card"
+                      }`}
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-semibold text-foreground">
+                            {String(payload.title || "")}
+                          </span>
+                          <Badge variant="outline" className="text-[10px] py-0 font-mono">
+                            +{offset}m ({duration}m)
+                          </Badge>
+                          {item.isDuplicate && (
+                            <Badge variant="outline" className="text-[10px] py-0 border-amber-500 text-amber-600">
+                              Already exists
+                            </Badge>
+                          )}
+                        </div>
+                        {payload.description ? (
+                          <p className="text-xs text-muted-foreground">{String(payload.description)}</p>
+                        ) : null}
+                        {item.duplicateReason && (
+                          <p className="text-[11px] text-muted-foreground">{item.duplicateReason}</p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                        {isDecided ? (
+                          <Badge
+                            variant="outline"
+                            className={`text-xs py-1 ${
+                              item.status === "ACCEPTED"
+                                ? "border-emerald-500 text-emerald-600"
+                                : "text-muted-foreground"
+                            }`}
+                          >
+                            {item.status === "ACCEPTED" ? "Accepted" : "Rejected"}
+                          </Badge>
+                        ) : (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleAcceptItem(item)}
+                              disabled={itemActionPending === item.id}
+                              className="h-7 text-xs px-2.5 text-emerald-600 hover:text-emerald-700"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
+                              Accept
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleRejectItem(item.id)}
+                              disabled={itemActionPending === item.id}
+                              className="h-7 text-xs px-2 text-muted-foreground hover:text-destructive"
+                            >
+                              <XCircle className="h-3.5 w-3.5 mr-1" />
+                              Reject
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
 

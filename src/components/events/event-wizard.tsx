@@ -28,6 +28,7 @@ import {
   Plus,
 } from "lucide-react";
 import type { EventFormInput } from "@/features/events/schemas";
+import type { TemplateWizardPrefill } from "@/features/templates/registry";
 
 const WIZARD_STEPS = [
   { id: 1, title: "Basics", desc: "Name & Category" },
@@ -50,12 +51,14 @@ interface EventWizardProps {
   initialData?: Partial<EventFormInput>;
   categories: CategoryItem[];
   isEditing?: boolean;
+  templatePrefill?: TemplateWizardPrefill | null;
 }
 
 export function EventWizard({
   initialData,
   categories: initialCategories,
   isEditing = false,
+  templatePrefill,
 }: EventWizardProps) {
   const router = useRouter();
 
@@ -66,13 +69,25 @@ export function EventWizard({
   // Form Fields
   const [id] = useState(initialData?.id || "");
   const [name, setName] = useState(initialData?.name || "");
-  const [categoryId, setCategoryId] = useState(initialData?.categoryId || initialCategories[0]?.id || "");
+
+  const initialCatId =
+    initialData?.categoryId ||
+    (templatePrefill
+      ? initialCategories.find((c) => c.slug === templatePrefill.categorySlug)?.id
+      : undefined) ||
+    initialCategories[0]?.id ||
+    "";
+  const [categoryId, setCategoryId] = useState(initialCatId);
   const [isCustomCategory, setIsCustomCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
-  const [description, setDescription] = useState(initialData?.description || "");
+  const [description, setDescription] = useState(
+    initialData?.description || templatePrefill?.about || ""
+  );
   const [bannerUrl, setBannerUrl] = useState(initialData?.bannerUrl || "");
 
-  const [mode, setMode] = useState<"IN_PERSON" | "ONLINE" | "HYBRID">(initialData?.mode || "IN_PERSON");
+  const [mode, setMode] = useState<"IN_PERSON" | "ONLINE" | "HYBRID">(
+    initialData?.mode || (templatePrefill?.mode as "IN_PERSON" | "ONLINE" | "HYBRID") || "IN_PERSON"
+  );
   const [startDate, setStartDate] = useState(initialData?.startDate || "");
   const [startTime, setStartTime] = useState(initialData?.startTime || "");
   const [endDate, setEndDate] = useState(initialData?.endDate || "");
@@ -81,7 +96,10 @@ export function EventWizard({
   const [address, setAddress] = useState(initialData?.address || "");
   const [meetingUrl, setMeetingUrl] = useState(initialData?.meetingUrl || "");
 
-  const [expectedAttendees, setExpectedAttendees] = useState(initialData?.expectedAttendees?.toString() || "");
+  const [expectedAttendees, setExpectedAttendees] = useState(
+    initialData?.expectedAttendees?.toString() ||
+      (templatePrefill?.expectedAttendees ? templatePrefill.expectedAttendees.toString() : "")
+  );
   const [maxCapacity, setMaxCapacity] = useState(initialData?.maxCapacity?.toString() || "");
   const [ageGroup, setAgeGroup] = useState(initialData?.ageGroup || "");
   const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE" | "INVITE_ONLY">(initialData?.visibility || "PUBLIC");
@@ -133,6 +151,7 @@ export function EventWizard({
       requirementsText: requirementsText || undefined,
       totalBudgetRupees: totalBudgetRupees ? parseFloat(totalBudgetRupees) : undefined,
       paymentType,
+      templateSlug: templatePrefill?.templateSlug,
     };
   }
 
@@ -188,7 +207,11 @@ export function EventWizard({
         isDirtyRef.current = false;
         setSuccessMessage(res.message || "Draft saved successfully!");
         if (!id && res.data?.eventId) {
-          router.push(`/dashboard/events/${res.data.eventId}`);
+          router.push(
+            `/dashboard/events/${res.data.eventId}${
+              templatePrefill ? `?template=${templatePrefill.templateSlug}` : ""
+            }`
+          );
         }
       }
     } catch {
@@ -305,6 +328,16 @@ export function EventWizard({
         <div className="flex items-start gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3.5 text-sm text-emerald-600 dark:text-emerald-400">
           <CheckCircle2 className="h-5 w-5 shrink-0 mt-0.5" />
           <div className="flex-1">{successMessage}</div>
+        </div>
+      )}
+
+      {/* Started from Template Notice */}
+      {templatePrefill && (
+        <div className="flex items-center gap-2.5 rounded-lg border border-primary/20 bg-primary/5 p-3.5 text-sm text-foreground">
+          <Sparkles className="h-4 w-4 text-primary shrink-0" />
+          <p>
+            Started from the <strong>{templatePrefill.templateName}</strong> template. All details are suggestions and remain completely editable.
+          </p>
         </div>
       )}
 

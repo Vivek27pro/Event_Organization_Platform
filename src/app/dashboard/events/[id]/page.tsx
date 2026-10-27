@@ -39,6 +39,7 @@ import {
   CalendarDays,
   BarChart3,
   ClipboardCheck,
+  Sparkles,
 } from "lucide-react";
 import { computeEventOccupancy } from "@/features/tickets/validation";
 import { buildEventReadinessFacts } from "@/features/readiness/facts";
@@ -167,6 +168,19 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
         where: { userId: sessionUser.id, dismissedUntil: { gt: new Date() } },
         select: { nudgeKey: true },
       },
+      aiRecommendations: {
+        where: { type: "TEMPLATE", status: "ACTIVE" },
+        take: 1,
+        select: {
+          id: true,
+          result: true,
+          _count: {
+            select: {
+              items: { where: { status: "SUGGESTED" } },
+            },
+          },
+        },
+      },
       _count: {
         select: {
           aiRecommendations: true,
@@ -278,8 +292,33 @@ export default async function EventOverviewPage({ params }: OverviewPageProps) {
       }).format(new Date(event.startsAt))
     : "Not scheduled yet";
 
+  const activeTemplateRec = event.aiRecommendations[0] ?? null;
+
   return (
     <div className="space-y-6">
+      {/* Template Plan Banner */}
+      {activeTemplateRec && activeTemplateRec._count.items > 0 && (
+        <div className="rounded-xl border border-primary/30 bg-primary/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-primary" />
+              <h3 className="font-semibold text-foreground text-sm sm:text-base">
+                Apply the {(activeTemplateRec.result as { templateName?: string })?.templateName || "Event"} plan: review suggested tasks, vendors, budget and forms
+              </h3>
+            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              {activeTemplateRec._count.items} suggested items ready for your review. All items remain in suggested status until you accept them.
+            </p>
+          </div>
+          <Button asChild size="sm" className="shrink-0 gap-1.5">
+            <Link href={`/dashboard/events/${event.id}/ai`}>
+              <span>Review & Apply Plan</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+      )}
+
       {canSeeAnalytics && (
         <div className="flex justify-end -mb-2">
           <Link
