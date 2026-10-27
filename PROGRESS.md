@@ -23,8 +23,8 @@
 
 ## Current Phase
 - **Phase 9B — Landing Page, Templates, Explore Page & Demo Data**: COMPLETED.
-- **Phase 9C — Production Hardening**: IN PROGRESS (Email, storage, rate limiter, env checks, security headers, logging).
-- **Phase 9D — Playwright E2E Tests, CI & Deployment**: Next (Playwright end-to-end tests, CI, deployment guide and final audit).
+- **Phase 9C — Production Hardening**: IN PROGRESS (email, storage, rate limiter, env checks, security headers, logging).
+- **Phase 9D — Production Verification & Deployment**: Next (Playwright end-to-end tests, CI, deployment guide, and final audit).
 
 ## Roadmap Note
 - **Phase 4A**: Guests & RSVP (Completed)
@@ -43,8 +43,8 @@
 - **Phase 9**: Public Experience, Templates, Discovery & Production Readiness (Split)
   - **Phase 9A**: Dashboard Home, Admin Panel & Mobile/Accessibility Pass (Completed)
   - **Phase 9B**: Landing Page, Templates, Explore Page & Demo Data (Completed)
-  - **Phase 9C**: Production Hardening (Email, storage, rate limiter, env checks, security headers, logging) (In Progress)
-  - **Phase 9D**: Playwright E2E Tests, CI & Deployment (Playwright end-to-end tests, CI, deployment guide and final audit) (Next)
+  - **Phase 9C**: Production Hardening (Email, storage, shared rate limiter, env checks, security headers, safe logging) (In Progress)
+  - **Phase 9D**: Production Verification & Deployment (Playwright end-to-end tests, CI, deployment guide and final audit) (Next)
 - **Phase 6B (Postponed)**: Razorpay Test Payments (postponed until Razorpay account is ready; paid tickets remain blocked at checkout with "Online payment coming soon")
 
 ## Known Issues
